@@ -1,0 +1,19 @@
+# Go binaries and shared libraries
+/gofly
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binaries, coverage reports and profiles
+*.test
+*.out
+*.prof
+*.pprof
+coverage.html
+
+# Local Go workspace
+go.work
+go.work.sum

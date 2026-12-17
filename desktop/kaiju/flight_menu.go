@@ -3,6 +3,7 @@ package main
 import (
 	"example.com/rcsim/internal/aircraft"
 	"example.com/rcsim/internal/field"
+	"example.com/rcsim/internal/photo"
 	"example.com/rcsim/internal/pilot"
 	"example.com/rcsim/internal/sim"
 	"fmt"
@@ -22,6 +23,7 @@ var launchRows = []string{"Aircraft", "Airfield", "Start", "", "Wingspan", "Mass
 func isHDField(id string) bool { return id == "ridge-hd" || field.IsSite(id) }
 
 type flightMenu struct {
+	photos                map[string]photo.Field
 	startModes            []string
 	sun                   int
 	preview               *showroom
@@ -68,6 +70,27 @@ func newFlightMenu(root, craft, field string, gear sim.Gear, weather sim.Weather
 		if err == nil && info.Mode().IsRegular() {
 			m.options[1] = append(m.options[1], id)
 		}
+	}
+	m.photos = make(map[string]photo.Field)
+	entries, err := os.ReadDir(filepath.Join(root, "airfields"))
+	if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
+	for _, entry := range entries {
+		id := entry.Name()
+		if !photo.ValidID(id) {
+			continue
+		}
+		f, err := photo.Manifest(filepath.Join(root, "airfields", id))
+		if err != nil {
+			if id == field {
+				return nil, err
+			}
+			fmt.Fprintln(os.Stderr, id, err)
+			continue
+		}
+		m.photos[id] = f
+		m.options[1] = append(m.options[1], id)
 	}
 	m.index[1] = slices.Index(m.options[1], field)
 	if m.index[1] < 0 {
@@ -131,6 +154,12 @@ func (m *flightMenu) prepare(g *game) error {
 	var scene panorama
 	if id := m.value(1); isRidge(id) || isHDField(id) {
 		scene.name = id
+	} else if f, ok := m.photos[id]; ok {
+		pixels, err := photo.Load(filepath.Join(m.root, "airfields", id), f)
+		if err != nil {
+			return err
+		}
+		scene = panorama{name: id, sphere: &sphere{Field: f, pixels: pixels}}
 	} else if id != "" {
 		scene, err = loadField(m.root, id)
 		if err != nil {
@@ -171,7 +200,11 @@ func (m *flightMenu) draw(g *game) {
 		controls = "Automatic"
 	}
 	a := m.models[m.value(0)]
-	values := []string{craftNames[m.value(0)], fieldNames[slices.Index(airfields, m.value(1))], m.value(2), "", fmt.Sprintf("%.2f m", a.Wing.Span), fmt.Sprintf("%.2f kg", a.Mass), fmt.Sprintf("%.1f deg", a.Wing.Dihedral*180/math.Pi), fmt.Sprintf("%.1f N", a.Motor.Static), controls}
+	label := m.photos[m.value(1)].Name
+	if i := slices.Index(airfields, m.value(1)); i >= 0 {
+		label = fieldNames[i]
+	}
+	values := []string{craftNames[m.value(0)], label, m.value(2), "", fmt.Sprintf("%.2f m", a.Wing.Span), fmt.Sprintf("%.2f kg", a.Mass), fmt.Sprintf("%.1f deg", a.Wing.Dihedral*180/math.Pi), fmt.Sprintf("%.1f N", a.Motor.Static), controls}
 	if m.value(1) == field.Lake {
 		values[0] += " / floats"
 		if values[2] == "Runway" {

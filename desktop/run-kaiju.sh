@@ -8,15 +8,8 @@ if [ -z "${GOFLY_RC_ASSETS:-}" ]; then
         if [ -d "$folder" ]; then export GOFLY_RC_ASSETS="$folder"; break; fi
     done
 fi
-pin=1d92bd99a61bb5810b5d34449f205ea2ccf2744f
-if [ "$(git -C bin/kaiju rev-parse HEAD)" != "$pin" ]; then
-    echo "Expected bin/kaiju at $pin. See docs/desktop.md." >&2
-    exit 1
-fi
-if [ ! -f bin/kaiju/game_content/basic.material ]; then
-    echo "Missing game_content. Run ./desktop/prepare-kaiju.sh." >&2
-    exit 1
-fi
+export GOFLY_RC_ASSETS=${GOFLY_RC_ASSETS:-$root}
+if [ ! -f bin/kaiju/game_content/basic.material ]; then ./desktop/prepare-kaiju.sh; fi
 mode=
 clouds=
 for arg in "$@"; do
@@ -36,6 +29,7 @@ case "${1:-}" in
            platform=windows
        fi ;;
 esac
+if [ "$platform" = linux ]; then export GOFLY_RC_ASSETS=$(realpath "$GOFLY_RC_ASSETS"); fi
 if [ "$platform" = linux ] && [ "${1:-}" = "-usb" ]; then
     device=${2:?pass an SDL device index}
     (cd desktop && CGO_ENABLED=1 go build -o "$root/bin/gofly-reader" .)

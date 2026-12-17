@@ -135,8 +135,8 @@ columns and lee-side turbulence.
 
 ## Desktop packages
 
-Run these scripts from the repository root after preparing the pinned Kaiju
-checkout and its game content. The scripts include prepared shaders and omit local
+Run these scripts from the repository root after preparing the Kaiju
+runtime content with `./desktop/prepare-kaiju.sh`. The scripts include prepared shaders and omit local
 Pine Ridge photographic maps. The original icon ZIP is not needed.
 
 | Command | Output | Launch after extraction |
@@ -165,8 +165,8 @@ Use `-linux` first for Linux rendering or `-windows` to select Windows explicitl
 Native Linux keeps the Linux default. Build-only commands are `-build` for
 Linux and `-windows -build` for Windows. Use `-fps 120` for an optional cap.
 Both clients use the same fixed-tick loop. For Kaiju,
-use a Vulkan-capable desktop with a visible display. The launcher expects
-the pinned engine in `bin/kaiju` with its generated `game_content` directory.
+use a Vulkan-capable desktop with a visible display. The launcher prepares
+`bin/kaiju/game_content` automatically on the first run.
 See the source setup below for a new checkout. Use these commands from the
 gofly root, one at a time.
 
@@ -343,16 +343,21 @@ launches through Game.Launch, creates entities and meshes via host
 services and registers per-frame callbacks on host.Updater. The stock
 scene includes an arena and hurdles at this revision. The [gofly adapter](../desktop/kaiju/main.go) registers its frame
 callback and applies a body-to-world rotation to a hierarchy of primitive
-meshes. The engine checkout and runtime assets stay outside version control.
+meshes. Go resolves Kaiju through the versioned replacement in
+`desktop/kaiju/go.mod`. The upstream module declares `kaijuengine.com` in
+the GitHub repository’s `src` subdirectory. No local engine clone is required.
+`go.sum` verifies its source and runtime content. The upstream notices live
+outside that module. Refresh `desktop/third_party/kaiju` from the same
+upstream revision whenever updating the engine.
 
-For a fresh installation run these commands from the repository root.
-Skip this step when the checkout and game_content already exist.
+Install glslang-tools for shader compilation. To prepare content before
+running the desktop tests or after updating Kaiju, run from the repository root.
 
 ```sh
 ./desktop/prepare-kaiju.sh
 ```
 
-Install glslang-tools before preparation. Then use
+Then use
 `./desktop/run-kaiju.sh -demo` for the simulator. The small `bin/go.mod`
 keeps upstream example programs out of the root test suite.
 
@@ -367,6 +372,11 @@ To verify the adapter independently of X11 and Vulkan, run from the root.
 Add `-pt60` to the SDL or Kaiju flight command. With a calibrated device
 use `./desktop/run-kaiju.sh -usb 0 -pt60` for the first joystick.
 See the [reference card](validation/pt60.md) for model limitations.
+
+## Native 360° photography
+
+See the [capture and contribution guide](../airfields/README.md) for direct
+JPEG flights, calibration, menu previews and publishing.
 
 ## Panorama practice in Kaiju
 
@@ -609,11 +619,14 @@ project. Kaiju's Box3D height field and GoFly's collision checks share
 the resulting 193 × 193 elevation samples. The renderer places the
 grass slightly below the runway to separate the surfaces.
 
-From the repository root on Linux or WSL, with the pinned checkout,
-Go toolchain and Python 3 available, run
+Only this optional upstream editor workflow needs a separate engine
+checkout. On Linux or WSL with Python 3 and Go installed, use a separate
+directory for the editor source.
 
 ```sh
-(cd bin/kaiju/src && GOTOOLCHAIN=go1.27.4 CGO_ENABLED=0 go build -tags=debug,editor,filedrop,rawsrc -o ../../gofly-editor ./)
+git clone https://github.com/KaijuEngine/kaiju.git bin/kaiju-editor
+git -C bin/kaiju-editor checkout --detach 1d92bd99a61bb5810b5d34449f205ea2ccf2744f
+(cd bin/kaiju-editor/src && GOTOOLCHAIN=go1.27.4 CGO_ENABLED=0 go build -tags=debug,editor,filedrop,rawsrc -o ../../gofly-editor ./)
 python3 tools/ridge.py
 (cd desktop/kaiju && GOTOOLCHAIN=go1.27.4 CGO_ENABLED=0 go test -run PineRidge .)
 ```

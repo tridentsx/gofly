@@ -1,6 +1,6 @@
 # GoFly
 
-![GoFly startup artwork](desktop/kaiju/startup/gofly.png)
+![RC aircraft flying over Pine Ridge HD in GoFly](desktop/kaiju/previews/ridge-hd.jpg)
 
 GoFly is an offline radio-controlled flight simulator written in Go with the
 Kaiju engine. Practise circuits from a pilot’s position on the ground, land

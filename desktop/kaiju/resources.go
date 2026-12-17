@@ -19,6 +19,9 @@ import (
 var windowIcon []byte
 
 func setWindowIcon(w *windowing.Window) {
+	if nativeWindowIcon(w) {
+		return
+	}
 	if runtime.GOOS == "darwin" && filepath.Base(resourceDir) == "Resources" {
 		return
 	}

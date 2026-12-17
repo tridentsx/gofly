@@ -36,7 +36,7 @@ if [ "$platform" = linux ] && [ "${1:-}" = "-usb" ]; then
 fi
 cd desktop/kaiju
 if [ "$platform" = windows ]; then
-    GOTOOLCHAIN=${KAIJU_GO:-go1.27.4} GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o "$root/bin/gofly-kaiju.exe" .
+    GOTOOLCHAIN=${KAIJU_GO:-go1.27.4} GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-H=windowsgui" -o "$root/bin/gofly-kaiju.exe" .
     if [ "${1:-}" = "-build" ]; then exit 0; fi
     content=$(wslpath -w "$root/bin/kaiju/game_content")
     if [ -n "${GOFLY_RC_ASSETS:-}" ]; then

@@ -10,6 +10,7 @@ var displayAPI = windows.NewLazySystemDLL("user32.dll")
 
 // Opt out of Windows bitmap stretching before Kaiju creates any HWND.
 func enableDisplayScaling() {
+	setTaskbarIdentity()
 	set := displayAPI.NewProc("SetProcessDpiAwarenessContext")
 	if set.Find() == nil {
 		const perMonitorV2 = ^uintptr(3) // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4)

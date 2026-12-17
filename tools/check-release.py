@@ -1,6 +1,7 @@
 """Check portable layouts without executing cross-compiled binaries."""
 import hashlib
 from pathlib import Path
+import struct
 import tarfile
 import zipfile
 
@@ -14,6 +15,13 @@ def check(target, executable, resources, extras):
     if archive.suffix == ".zip":
         with zipfile.ZipFile(archive) as package:
             files = {f.filename: f.external_attr >> 16 for f in package.infolist() if f.file_size}
+            if executable.endswith(".exe"):
+                # The GUI subsystem avoids an extra console taskbar button.
+                with package.open("GoFly/" + executable) as binary:
+                    header = binary.read(4096)
+                pe = struct.unpack_from("<I", header, 0x3c)[0]
+                assert header[pe:pe + 4] == b"PE\0\0"
+                assert struct.unpack_from("<H", header, pe + 24 + 68)[0] == 2, "expected Windows GUI"
     else:
         with tarfile.open(archive) as package:
             files = {f.name: f.mode for f in package if f.isfile() and f.size}

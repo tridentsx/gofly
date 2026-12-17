@@ -1,0 +1,4 @@
+# Flight traces are byte-for-byte reference data on every platform.
+docs/validation/*.csv text eol=lf
+*.sh text eol=lf
+*.command text eol=lf

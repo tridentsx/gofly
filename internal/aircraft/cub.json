@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "source": "cub-rc-v1",
+  "datum": "wing-root-quarter-chord",
+  "mass_kg": 1.72,
+  "inertia_kg_m2": [
+    0.18,
+    0.215,
+    0.32
+  ],
+  "cg_m": [
+    0.02,
+    0,
+    0
+  ],
+  "wing": {
+    "origin_m": [
+      0,
+      0,
+      0
+    ],
+    "span_m": 1.8,
+    "chord_m": 0.248,
+    "incidence_deg": 2,
+    "dihedral_deg": 2,
+    "polar": "wing-v1",
+    "hinge_fraction": 0.75,
+    "limit_deg": 16
+  },
+  "tail": {
+    "origin_m": [
+      -0.7,
+      0,
+      0
+    ],
+    "span_m": 0.59,
+    "chord_m": 0.196,
+    "incidence_deg": 0,
+    "dihedral_deg": 0,
+    "polar": "symmetric-v1",
+    "hinge_fraction": 0.6,
+    "limit_deg": 20
+  },
+  "fin": {
+    "origin_m": [
+      -0.65,
+      0,
+      -0.12
+    ],
+    "span_m": 0.19,
+    "chord_m": 0.215,
+    "incidence_deg": 0,
+    "dihedral_deg": 0,
+    "polar": "symmetric-v1",
+    "hinge_fraction": 0.55,
+    "limit_deg": 25
+  },
+  "drag_area_m2": 0.015,
+  "servo_tau_s": 0.07,
+  "motor": {
+    "origin_m": [
+      0.28,
+      0,
+      0
+    ],
+    "axis": [
+      1,
+      0,
+      0
+    ],
+    "static_n": 13,
+    "cutoff_m_s": 28,
+    "tau_s": 0.18,
+    "wash_m_s": 6
+  }
+}

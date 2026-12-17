@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "source": "pt60-experimental-v1",
+  "datum": "wing-root-quarter-chord",
+  "mass_kg": 3.401942775,
+  "inertia_kg_m2": [0.39, 0.59, 0.78],
+  "cg_m": [-0.02535528169014, 0, 0],
+  "washout_deg": 2,
+  "aileron_down_ratio": 0.7090970,
+  "wing": {
+    "origin_m": [0, 0, 0], "span_m": 1.8034, "chord_m": 0.3176788732394366,
+    "incidence_deg": 2, "dihedral_deg": 5.275148, "polar": "wing-v1",
+    "hinge_fraction": 0.8800676, "limit_deg": 16.957763
+  },
+  "tail": {
+    "origin_m": [-0.84, 0, 0], "span_m": 0.60, "chord_m": 0.19,
+    "incidence_deg": 0, "dihedral_deg": 0, "polar": "symmetric-v1",
+    "hinge_fraction": 0.7326316, "limit_deg": 14.477512
+  },
+  "fin": {
+    "origin_m": [-0.78, 0, -0.145], "span_m": 0.29, "chord_m": 0.235,
+    "incidence_deg": 0, "dihedral_deg": 0, "polar": "symmetric-v1",
+    "hinge_fraction": 0.7297872, "limit_deg": 17.457603
+  },
+  "drag_area_m2": 0.023,
+  "servo_tau_s": 0.07,
+  "motor": {
+    "installation": {
+      "engine": "SuperTigre .90 glow",
+      "idle_rpm": 1800,
+      "rated_rpm": 10800,
+      "rotor_inertia_kg_m2": 0.00025,
+      "prop_diameter_m": 0.3048,
+      "prop_pitch_m": 0.2032
+    },
+    "origin_m": [0.34, 0, 0], "axis": [1, 0, 0],
+    "static_n": 27, "cutoff_m_s": 28, "tau_s": 0.35, "wash_m_s": 6
+  }
+}

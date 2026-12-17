@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gofly · Aerodynamic lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f6;color:#122e3b;font:16px/1.5 system-ui,sans-serif}
+header,main{max-width:1200px;margin:auto;padding:20px 4%}
+header,.row,label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{border-bottom:1px solid #cad7db}
+strong{font-size:24px;font-weight:850;letter-spacing:-1px;font-style:italic}
+small{font:600 12px monospace;letter-spacing:1px;color:#476471;text-transform:uppercase}
+h1{font-size:clamp(26px,4vw,40px);letter-spacing:-1.4px;margin:0}
+h2{font-size:18px;margin:0}
+p{color:#46616e;margin:6px 0 18px}
+.grid{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px}
+aside,article{background:white;padding:22px;border:1px solid #d6e1e4;border-radius:14px}
+aside{align-self:start}
+article+article{margin-top:16px}
+button{background:white;color:inherit;border:1px solid #b8cbd1;border-radius:8px;padding:10px;font:600 14px system-ui;cursor:pointer}
+button[aria-pressed=true],#play{background:#133747;color:white;border-color:#133747}
+.row button{flex:1}
+label{margin:22px 0 6px;font-size:14px;font-weight:600}
+output{font:600 15px monospace;color:#006e70}
+input{width:100%;accent-color:#007e7c;margin:0}
+#play{width:100%;margin-top:20px}
+#note{font-size:14px;margin:14px 0 0}
+#warning{color:#983b0a;font-weight:600}
+canvas{display:block;width:100%;height:184px}
+.legend{display:flex;gap:6px 20px;flex-wrap:wrap;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;margin:12px 0 0}
+@media(max-width:760px){.grid{grid-template-columns:1fr}article,aside{padding:14px}label{margin-top:12px}.row{flex-wrap:wrap}small{font-size:10px}}
+</style>
+<header><strong>gofly</strong><small>Wind tunnel / Synthetic v1</small></header>
+<main>
+<h1>Aerodynamic lab</h1>
+<p>Explore a synthetic wing in horizontal airflow at 1.2 kg/m³. Incidence equals angle of attack here.</p>
+<div class="grid">
+<aside>
+<div class="row"><button id="angle" aria-pressed="true">Angle sweep</button><button id="speed" aria-pressed="false">Speed sweep</button></div>
+<form>
+<label for="inc">Incidence <output id="incVal"></output></label>
+<input id="inc" name="angle" type="range" min="-25" max="30" step="1" value="4">
+<label for="vel">Airspeed <output id="velVal"></output></label>
+<input id="vel" name="speed" type="range" min="0" max="40" value="10">
+<label for="area">Wing area <output id="areaVal"></output></label>
+<input id="area" name="area" type="range" min=".05" max="1" step=".01" value=".30">
+<label for="mass">Mass <output id="massVal"></output></label>
+<input id="mass" name="mass" type="range" min=".1" max="5" step=".1" value="1.5">
+</form>
+<button id="play">Run stall demo</button>
+<p id="note"></p><div id="warning" role="status"></div>
+</aside>
+<section>
+<article><div class="row"><h2>Coefficients</h2><small>Synthetic v1</small></div>
+<div class="legend"></div><canvas aria-label="Lift and drag coefficients"></canvas></article>
+<article><div class="row"><h2>Forces</h2><small>Synthetic v1</small></div>
+<div class="legend"></div><canvas aria-label="Lift, drag and weight in newtons"></canvas></article>
+</section>
+</div>
+</main>
+<script>
+const byId=id=>document.getElementById(id)
+const form=document.querySelector('form')
+const charts=document.querySelectorAll('canvas')
+const play=byId('play')
+let axis='angle', data, timer, request=0
+const colors=['#007674','#ba470c','#6450b0']
+function plot(canvas,series){
+  const {Current:point,Curve:rows}=data
+  const field=axis==='angle'?'Angle':'Speed'
+  const ctx=canvas.getContext('2d')
+  const w=canvas.clientWidth, h=canvas.clientHeight, d=devicePixelRatio
+  canvas.width=w*d
+  canvas.height=h*d
+  ctx.scale(d,d)
+  ctx.font='12px system-ui'
+  const low=Math.min(rows[0][field],point[field]), high=Math.max(rows.at(-1)[field],point[field])
+  const values=rows.flatMap(row=>series.map(k=>row[k]))
+  const min=Math.min(0,...values), max=Math.max(...values)
+  const x=v=>48+(w-66)*(v-low)/(high-low)
+  const y=v=>12+(h-60)*(max-v)/(max-min)
+  function line(points,color,dash=[],width=1){
+    ctx.beginPath()
+    ctx.setLineDash(dash)
+    ctx.strokeStyle=color
+    ctx.lineWidth=width
+    for(const [a,b] of points)ctx.lineTo(a,b)
+    ctx.stroke()
+  }
+  ctx.fillStyle='#506875'
+  for(let i=0;i<=4;i++){
+    const v=min+(max-min)*i/4, a=low+(high-low)*i/4
+    line([[x(low),y(v)],[x(high),y(v)]],'#dbe6ea')
+    ctx.textAlign='right'
+    ctx.fillText(+v.toFixed(2),40,y(v)+4)
+    ctx.textAlign='center'
+    ctx.fillText(+a.toFixed(2),x(a),h-29)
+  }
+  ctx.fillText(field==='Angle'?'Angle of attack (°)':'Airspeed (m/s)',w/2,h-5)
+  line([[x(point[field]),12],[x(point[field]),h-48]],'#536e79',[3,3])
+  const legend=canvas.previousElementSibling
+  legend.replaceChildren()
+  series.forEach((k,i)=>{
+    line(rows.map(row=>[x(row[field]),y(row[k])]),colors[i],i===2?[6,4]:[],2.5)
+    ctx.beginPath()
+    ctx.arc(x(point[field]),y(point[k]),5,0,2*Math.PI)
+    ctx.fillStyle=colors[i]
+    ctx.fill()
+    const label=document.createElement('span')
+    label.style.color=colors[i]
+    label.textContent=k+' '+point[k].toFixed(3)+(k==='CL'||k==='CD'?'':' N')
+    legend.append(label)
+  })
+}
+function draw(){
+  if(!data)return
+  plot(charts[0],['CL','CD'])
+  plot(charts[1],['Lift','Drag','Weight'])
+}
+async function update(){
+  const id=++request
+  for(const [key,unit] of Object.entries({inc:'°',vel:' m/s',area:' m²',mass:' kg'})){
+    byId(key+'Val').value=byId(key).value+unit
+  }
+  const query=new URLSearchParams(new FormData(form))
+  query.set('axis',axis)
+  try{
+    const response=await fetch('/api/sweep?'+query)
+    if(!response.ok)throw Error(await response.text())
+    const result=await response.json()
+    if(id!==request)return
+    data=result
+    byId('warning').textContent=data.Current.Clamped?'Outside −20° to 24°. Using the nearest endpoint coefficients.':''
+    draw()
+  }catch(error){
+    if(id===request){stop();byId('warning').textContent=error.message}
+  }
+}
+function stop(){
+  clearInterval(timer)
+  timer=null
+  play.textContent=axis==='angle'?'Run stall demo':'Run speed sweep'
+}
+function select(next){
+  axis=next
+  stop()
+  for(const name of ['angle','speed'])byId(name).setAttribute('aria-pressed',axis===name)
+  byId('note').textContent=axis==='angle'?
+    'At fixed speed, lift peaks at 12° then falls as drag rises. This example peak is specific to the synthetic table.':
+    'At fixed angle, doubling speed quadruples lift and drag. Weight stays constant.'
+  update()
+}
+play.onclick=()=>{
+  if(timer){stop();return}
+  const angle=axis==='angle', control=byId(angle?'inc':'vel')
+  if(angle && byId("vel").valueAsNumber===0)byId("vel").value=10
+  control.value=0
+  play.textContent="Stop"
+  update()
+  timer=setInterval(()=>{
+    control.stepUp()
+    update()
+    if(control.valueAsNumber>=(angle?24:40))stop()
+  },150)
+}
+form.oninput=()=>{stop();update()}
+byId('angle').onclick=()=>select('angle')
+byId('speed').onclick=()=>select('speed')
+window.onresize=draw
+select('angle')
+</script>
+</html>

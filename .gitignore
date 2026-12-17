@@ -1,6 +1,7 @@
 # Go binaries and shared libraries
 /gofly
-/bin/
+/bin/*
+!/bin/go.mod
 *.exe
 *.exe~
 *.dll
@@ -17,3 +18,5 @@ coverage.html
 # Local Go workspace
 go.work
 go.work.sum
+
+/dist/

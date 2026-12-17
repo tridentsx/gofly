@@ -1,0 +1,49 @@
+version: 2
+project_name: GoFly
+before:
+  hooks:
+    - ./desktop/stage-release.sh
+builds:
+  - &desktop
+    id: windows
+    dir: desktop/kaiju
+    binary: GoFly
+    goos: [windows]
+    goarch: [amd64]
+    env: [CGO_ENABLED=0]
+    flags: [-trimpath]
+  - <<: *desktop
+    id: linux
+    binary: bin/gofly
+    goos: [linux]
+  - <<: *desktop
+    id: mac
+    binary: GoFly.app/Contents/MacOS/GoFly
+    goos: [darwin]
+    goarch: [arm64]
+archives:
+  - &portable
+    id: windows
+    ids: [windows]
+    formats: [zip]
+    wrap_in_directory: GoFly
+    files:
+      - {src: bin/release-assets/windows, dst: .}
+  - <<: *portable
+    id: linux
+    ids: [linux]
+    formats: [tar.gz]
+    files:
+      - {src: bin/release-assets/linux, dst: .}
+  - <<: *portable
+    id: mac
+    ids: [mac]
+    files:
+      - {src: bin/release-assets/mac, dst: .}
+checksum:
+  name_template: checksums.txt
+release:
+  github:
+    owner: tridentsx
+    name: gofly
+  prerelease: auto

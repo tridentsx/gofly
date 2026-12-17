@@ -1,0 +1,78 @@
+name: GoFly CI and releases
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+  push:
+    branches: [main]
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go test -count=1 ./...
+      - run: go vet ./...
+      - run: go build ./...
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.4'
+          cache-dependency-path: desktop/kaiju/go.sum
+      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev glslang-tools
+      - name: Test and build SDL client
+        working-directory: desktop
+        run: |
+          go test -count=1 ./...
+          go vet ./...
+          go build -o "$RUNNER_TEMP/gofly-sdl" .
+      - run: ./desktop/prepare-kaiju.sh
+      - name: Test Kaiju client
+        working-directory: desktop/kaiju
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          go test -count=1 ./...
+          go vet ./...
+      - uses: goreleaser/goreleaser-action@v7.3.0
+        with:
+          version: v2.20.6
+          args: release --snapshot --clean
+      - run: python3 tools/check-release.py
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [test, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - run: sudo apt-get update && sudo apt-get install -y glslang-tools
+      - uses: goreleaser/goreleaser-action@v7.3.0
+        with:
+          version: v2.20.6
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

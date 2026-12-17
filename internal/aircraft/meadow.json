@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "source": "meadow-v1",
+  "datum": "wing-root-quarter-chord",
+  "mass_kg": 1.55,
+  "inertia_kg_m2": [
+    0.165,
+    0.19,
+    0.29
+  ],
+  "cg_m": [
+    0.02,
+    0,
+    0
+  ],
+  "wing": {
+    "origin_m": [
+      0,
+      0,
+      0
+    ],
+    "span_m": 1.86,
+    "chord_m": 0.185,
+    "incidence_deg": 2,
+    "dihedral_deg": 6,
+    "polar": "wing-v1",
+    "hinge_fraction": 0.75,
+    "limit_deg": 16
+  },
+  "tail": {
+    "origin_m": [
+      -0.7,
+      0,
+      0
+    ],
+    "span_m": 0.5,
+    "chord_m": 0.12,
+    "incidence_deg": 0,
+    "dihedral_deg": 0,
+    "polar": "symmetric-v1",
+    "hinge_fraction": 0.75,
+    "limit_deg": 20
+  },
+  "fin": {
+    "origin_m": [
+      -0.65,
+      0,
+      -0.12
+    ],
+    "span_m": 0.24,
+    "chord_m": 0.15,
+    "incidence_deg": 0,
+    "dihedral_deg": 0,
+    "polar": "symmetric-v1",
+    "hinge_fraction": 0.7,
+    "limit_deg": 25
+  },
+  "drag_area_m2": 0.013,
+  "servo_tau_s": 0.07,
+  "motor": {
+    "origin_m": [
+      0.28,
+      0,
+      0
+    ],
+    "axis": [
+      1,
+      0,
+      0
+    ],
+    "static_n": 12,
+    "cutoff_m_s": 28,
+    "tau_s": 0.18,
+    "wash_m_s": 6
+  }
+}

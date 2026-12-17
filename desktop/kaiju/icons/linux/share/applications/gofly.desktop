@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=GoFly
+GenericName=RC Flight Simulator
+Exec=gofly
+Icon=gofly
+Terminal=false
+Categories=Game;Simulation;
+StartupWMClass=GoFly

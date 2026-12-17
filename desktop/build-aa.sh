@@ -2,7 +2,7 @@
 # Compile a local variant of the pinned scene pass, keeping upstream files intact.
 set -eu
 cd "$(dirname "$0")/.."
-src=bin/kaiju/src/editor/editor_embedded_content/editor_content/renderer/src
+src=$(./desktop/engine-dir.sh)/editor/editor_embedded_content/editor_content/renderer/src
 compiler=${GLSLANG_VALIDATOR:-glslangValidator}
 if ! command -v "$compiler" >/dev/null 2>&1; then
     compiler="$HOME/.local/glslang/bin/glslangValidator"

@@ -32,6 +32,7 @@ var fields = map[string]fieldSpec{
 }
 
 type panorama struct {
+	sphere *sphere
 	name   string
 	faces  [6][]byte
 	height float32
@@ -104,6 +105,9 @@ func fieldCorners(h float32) [6][4]matrix.Vec3 {
 }
 
 func (p panorama) draw(h *engine.Host) error {
+	if p.sphere != nil {
+		return p.sphere.draw(h)
+	}
 	mat, err := h.MaterialCache().Material(assets.MaterialDefinitionUnlit)
 	if err != nil {
 		return err

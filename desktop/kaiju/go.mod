@@ -16,4 +16,4 @@ require (
 
 replace example.com/rcsim => ../..
 
-replace kaijuengine.com => ../../bin/kaiju/src
+replace kaijuengine.com => github.com/KaijuEngine/kaiju/src v0.0.0-20261216060409-1d92bd99a61b

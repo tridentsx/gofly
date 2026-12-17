@@ -39,13 +39,20 @@ picked up speed, pull back gently with **S**.
 | Set up on final approach | P |
 | Flight settings | F1 |
 
+## Fly your own airfield
+
+Open a stitched 2:1 panorama directly with `GoFly.exe -pano "DJI_0001.JPG" -circuit`.
+GoFly renders the full JPEG on a sphere from a fixed pilot position.
+Use the [airfield contribution guide](airfields/README.md) to align the runway,
+generate a menu preview and submit a field through a pull request.
+
 ## Build and release
 
 On Linux or WSL, install Git, Go 1.27.4 and `glslang-tools`. From the
-repository root, fetch the pinned Kaiju engine and compile the shaders.
+repository root, start the simulator. The launcher fetches the pinned Kaiju
+Go module and prepares runtime content on the first run.
 
 ```sh
-./desktop/prepare-kaiju.sh
 ./desktop/run-kaiju.sh -hd -menu -aa -fps 60
 ```
 
@@ -102,8 +109,7 @@ and follow the [Windows setup guide](docs/desktop.md#windows-transmitter-setup).
 For [panorama practice](docs/desktop.md#panorama-practice-in-kaiju) with local rc-assets, run
 `./desktop/run-kaiju.sh -hd -field osage -pt60 -circuit`. Omit `-circuit` to fly.
 
-From the repository root, launch a complete Vulkan circuit against the pinned
-Kaiju checkout in `bin/kaiju`.
+From the repository root, launch a complete Vulkan circuit.
 
 ```sh
 ./desktop/run-kaiju.sh -circuit

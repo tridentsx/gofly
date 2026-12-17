@@ -12,13 +12,16 @@ builds:
     goarch: [amd64]
     env: [CGO_ENABLED=0]
     flags: [-trimpath]
+    ldflags: ["-s -w -H=windowsgui"]
   - <<: *desktop
     id: linux
     binary: bin/gofly
+    ldflags: ["-s -w"]
     goos: [linux]
   - <<: *desktop
     id: mac
     binary: GoFly.app/Contents/MacOS/GoFly
+    ldflags: ["-s -w"]
     goos: [darwin]
     goarch: [arm64]
 archives:

@@ -13,6 +13,7 @@ import (
 	"example.com/rcsim/internal/aircraft"
 	"example.com/rcsim/internal/field"
 	"example.com/rcsim/internal/input"
+	"example.com/rcsim/internal/photo"
 	"example.com/rcsim/internal/pilot"
 	"example.com/rcsim/internal/sim"
 	"kaijuengine.com/engine"
@@ -108,8 +109,9 @@ func main() {
 	flag.BoolVar(&g.photoLighting, "photo-lighting", false, "higher quality skylight, contact shadows and highlight bloom on HD fields")
 	flag.BoolVar(&g.mist, "mist", false, "add distance mist to HD fields")
 	flag.StringVar(&g.sunTime, "sun", "noon", "HD fields: morning, noon or evening")
-	field := flag.String("field", "", "winter, lake, alpine, ridge-hd, ridge, osage, oaxaca, cabo, primavera, valley, mountain or sedona")
-	root := flag.String("assets", os.Getenv("GOFLY_RC_ASSETS"), "directory containing original scenery ZIPs")
+	pano := flag.String("pano", "", "direct flight with a stitched full-sphere 2:1 JPEG")
+	field := flag.String("field", "", "photo-<id>, winter, lake, alpine, ridge-hd, ridge, osage, oaxaca, cabo, primavera, valley, mountain or sedona")
+	root := flag.String("assets", os.Getenv("GOFLY_RC_ASSETS"), "parent of airfields/ and legacy ZIPs")
 	flag.BoolVar(&g.hd, "hd", false, "open at 1920x1080")
 	flag.BoolVar(&g.circuit, "circuit", false, "take off, circle the pilot on Pine Ridge, and land")
 	flag.BoolVar(&g.demo, "demo", false, "scripted five-second flyby")
@@ -160,7 +162,11 @@ func main() {
 	if *pt60 {
 		*craft = "pt60"
 	}
-	direct := g.checkControls || g.demo || g.circuit || g.radio != nil || *useRadio || *pt60 || *field != ""
+	if *pano != "" && (*field != "" || *showMenu) {
+		fmt.Fprintln(os.Stderr, "use -pano without -menu or -field")
+		os.Exit(2)
+	}
+	direct := *pano != "" || g.checkControls || g.demo || g.circuit || g.radio != nil || *useRadio || *pt60 || *field != ""
 	g.showMenuRequested = *showMenu
 	explicitCraft := *pt60
 	flag.Visit(func(f *flag.Flag) {
@@ -199,6 +205,15 @@ func main() {
 			g.start = menu
 		} else {
 			err = menu.prepare(&g)
+			if err == nil && *pano != "" {
+				var data []byte
+				data, err = photo.Open(*pano)
+				if err == nil {
+					sc := &sphere{Field: photo.Field{Center: 50, Height: 1.65}}
+					sc.pixels, err = photo.Decode(data)
+					g.field = panorama{name: "panorama", sphere: sc}
+				}
+			}
 		}
 	}
 	if err == nil {
@@ -377,7 +392,7 @@ func (g *game) scene(m aircraft.Model, preview *displayPlane) {
 		} else {
 			box(nil, v(0, -.12, 0), v(2000, .2, 2000), matrix.NewColor(.25, .53, .14, 1))
 		}
-		if hd == nil {
+		if hd == nil && (g.field.sphere == nil || g.field.sphere.Overlay) {
 			if err := drawRunway(h, material); err != nil {
 				panic(err)
 			}
@@ -554,6 +569,9 @@ func (g *game) draw(dt float64) {
 	}
 	g.shadow.Transform.SetPosition(world(shadow))
 	eye := sim.Vec{Z: -1.65}
+	if g.field.sphere != nil {
+		eye.Z = -g.field.sphere.Height
+	}
 	g.follow(p, eye, dt, g.assist)
 	zoom := "FIXED"
 	if g.assist {

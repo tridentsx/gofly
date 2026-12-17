@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"embed"
 	"example.com/rcsim/internal/field"
+	"example.com/rcsim/internal/photo"
 	"fmt"
 	"image"
 	"image/color"
 	"image/jpeg"
 	"math"
 	"os"
+	"path/filepath"
 
 	"kaijuengine.com/engine"
 	"kaijuengine.com/engine/ui"
@@ -161,6 +163,9 @@ var sitePhotos embed.FS
 
 // Crop a horizon strip from a side face. The grass strip has no archive.
 func fieldThumbnail(root, id string) ([]byte, error) {
+	if photo.ValidID(id) {
+		return photo.Thumbnail(filepath.Join(root, "airfields", id))
+	}
 	if isRidge(id) || field.IsSite(id) {
 		return sitePhotos.ReadFile("previews/" + id + ".jpg")
 	}

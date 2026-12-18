@@ -559,19 +559,30 @@ For manual flight, lower the throttle before pressing Space to resume.
 The same menu controls smoke, sound, automatic zoom and frame cap.
 Changes apply to this session. Aircraft and scenery remain launch options.
 
-| Preset | Mean speed | Gust amplitude | Turbulence per axis |
-|---|---:|---:|---:|
-| calm (default) | 0 | 0 | 0 |
-| light | 1.5 | 0.375 | 0.09 |
-| moderate | 3 | 0.75 | 0.18 |
-| challenging | 5 | 1.25 | 0.30 |
+| Preset | Mean speed | Gust amplitude | Turbulence per axis | Direction swing |
+|---|---:|---:|---:|---:|
+| calm (default) | 0 | 0 | 0 | 0 |
+| light | 1.5 | 0.375 | 0.09 | ±12° |
+| moderate | 3 | 0.75 | 0.18 | ±18° |
+| challenging | 5 | 1.25 | 0.30 | ±25° |
+| random | 1 to 4 | up to 30% | up to 8% | ±10 to 25° |
 
-Values are in m/s. Override individual values with `-wind`, `-gust`
-and `-turbulence`. Wind direction is where it comes **from**.
+Speeds are in m/s. The direction swings slowly either side of its mean
+over tens of seconds, as real wind does. `random` rolls a new direction,
+strength and gustiness for every flight; F1 shows what it picked.
+Override individual values with `-wind`, `-gust`, `-turbulence` and
+`-veer` (degrees). Wind direction is where it comes **from**.
 The runway starts facing north. Use 0 for a headwind, 90 for wind
 from the right, 180 for a tailwind and 270 for wind from the left.
-The HUD shows current horizontal wind, airspeed (AIR) and ground speed
-(GND). The orange and white windsock beyond the runway points downwind.
+The HUD shows airspeed (AIR) and ground speed (GND). The wind panel at the
+top right shows the current speed and source bearing, with an arrow
+pointing downwind relative to your view: up means the wind blows away
+from you, left means it blows from right to left across the view. The
+orange and white windsock beyond the runway points downwind as well.
+
+When the aircraft is more than 100 m away, an orange marker above it
+shows its distance. If it leaves the view, an orange arrow on the screen
+edge points the way to turn, with the distance beside it.
 Press Z for a wider view during a pass. Smoke and impact dust drift in
 the same air. The mast is a visual marker without collision geometry.
 

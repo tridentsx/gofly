@@ -147,6 +147,35 @@ func pineCards(s *pineBatches, p field.Pine, id int, phase float64, width float3
 	})
 }
 
+// Low secondary growth inside the existing tree envelopes. Reuse the
+// masked crown batches so these clumps do not require another draw pass.
+func undergrowth(b *pineBatches, trees []field.Pine, site string) {
+	rng := rand.New(rand.NewPCG(218, 17))
+	for i, p := range trees {
+		if p.H < 9 || pasture(p.X, p.Z, 31) < -.23 {
+			continue
+		}
+		for j := range 2 {
+			phase := rng.Float64() * 2 * math.Pi
+			sn, cs := math.Sincos(phase)
+			reach := .125 * p.H
+			x, z := p.X+reach*cs, p.Z+reach*sn
+			var base float64
+			if field.IsSite(site) {
+				base = field.SiteHeight(site, x, z)
+			} else {
+				base = field.Height(x, z)
+			}
+			if (base < 0 && site == field.Lake) || math.Abs(base-p.Base) > 1.5 {
+				continue
+			}
+			height := p.H * (.12 + .17*rng.Float64())
+			shrub := field.Pine{X: x, Z: z, Base: base - .12, H: height}
+			pineCards(b, shrub, 7*i+j, phase, float32(.22*height), matrix.Vec3{})
+		}
+	}
+}
+
 // Bound each horizontal strip by its outermost needles. Share the wider
 // span at each join and leave a margin for texture filtering.
 func pineSpans(pixels []byte, k, rows int) []float32 {

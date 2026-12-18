@@ -3,7 +3,6 @@ package pilot
 
 import (
 	"example.com/rcsim/internal/aircraft"
-	"example.com/rcsim/internal/field"
 	"example.com/rcsim/internal/input"
 	"example.com/rcsim/internal/replay"
 	"example.com/rcsim/internal/sim"
@@ -45,27 +44,9 @@ func (l *Loop) Reset() {
 	l.Now = l.Level.Flight
 	l.Now.Velocity = l.Now.Velocity.Add(l.Weather.WindAt(0))
 	l.Now.Position = sim.Vec{X: -26, Y: 22, Z: -3.4}
-	if l.gear.Site == field.Alpine {
-		l.Now.Position = sim.Vec{X: -24, Y: 55, Z: -9}
-		// Crab into the wind to track along the crest at release.
-		w := l.Weather.WindAt(0)
-		u := l.Level.Flight.Velocity.X
-		yaw := math.Asin(max(-.85, min(.85, -w.Y/u)))
-		s, c := math.Sincos(yaw * .5)
-		q := l.Now.Attitude
-		l.Now.Attitude = sim.Quaternion{W: c * q.W, X: -s * q.Y, Y: c * q.Y, Z: s * q.W}
-		l.Now.Velocity.X = w.X + u*math.Cos(yaw)
-		l.Now.Velocity.Y = w.Y + u*math.Sin(yaw)
-		l.Now.Servo.Throttle = 0
-		l.Now.Velocity.Z -= sim.RidgeLift(l.Now.Position, w)
-	}
 	l.restart()
 }
 func (l *Loop) Runway() {
-	if l.gear.Site == field.Alpine {
-		l.Reset()
-		return
-	}
 	l.Now = sim.Flight{State: l.gear.RunwayState()}
 	l.Now.Position.X, l.Now.Position.Y = -45, 22
 	l.restart()
@@ -73,9 +54,6 @@ func (l *Loop) Runway() {
 func (l *Loop) Approach() {
 	l.Now = l.Level.Flight
 	l.Now.Position = sim.Vec{X: -90, Y: 22, Z: -4}
-	if l.gear.Site == field.Alpine {
-		l.Now.Position.Y = -20
-	}
 	l.Now.Velocity.Z = .85
 	l.Now.Velocity = l.Now.Velocity.Add(l.Weather.WindAt(0))
 	angle := (sim.Alpha(l.Level.Flight.State) - math.Atan2(.85, 12)) / 2
@@ -189,16 +167,7 @@ func NewAircraft(gear sim.Gear, id string) (Loop, error) {
 	}
 	gear = gear.ForAircraft(m.Source)
 	a = a.WithGear(gear)
-	var l sim.Level
-	if gear.Site == field.Alpine {
-		speed := 12.
-		if id == "meadow" {
-			speed = 10
-		}
-		l, err = a.GlideTrim(speed)
-	} else {
-		l, err = a.LevelTrim(12)
-	}
+	l, err := a.LevelTrim(12)
 	if err != nil {
 		return Loop{}, err
 	}

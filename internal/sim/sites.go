@@ -5,17 +5,6 @@ import (
 	"math"
 )
 
-// RidgeLift returns upward air speed. Only flow into the eastern face is
-// deflected. Lift weakens above the ridge and fades out at the valley ends.
-func RidgeLift(p, wind Vec) float64 {
-	if wind.Y >= 0 {
-		return 0
-	}
-	d := (p.Y - 53) / 65
-	span := p.X / 230
-	return min(6, -wind.Y*.61) * math.Exp(-d*d-span*span-math.Abs(p.Z)/105)
-}
-
 const FloatKeel = .32
 const FloatTrack = .205
 

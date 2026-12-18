@@ -3,7 +3,6 @@ package main
 import (
 	"example.com/rcsim/internal/input"
 	"math"
-	"strings"
 	"testing"
 	"time"
 
@@ -80,10 +79,6 @@ func TestRadio(t *testing.T) {
 	}
 	if _, ok := r.poll(now.Add(201 * time.Millisecond)); ok {
 		t.Fatal("accepted stale input")
-	}
-	r.read(strings.NewReader("{}"))
-	if _, ok := r.poll(now); ok {
-		t.Fatal("pipe closure")
 	}
 }
 

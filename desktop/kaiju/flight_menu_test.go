@@ -39,7 +39,7 @@ func TestMainMenu(t *testing.T) {
 	press(hid.KeyboardKeyLeft)
 	press(hid.KeyboardKeyDown)
 	press(hid.KeyboardKeyRight)
-	if m.value(0) != "meadow" || m.value(1) != "osage" || len(m.options[1]) != 7 {
+	if m.value(0) != "meadow" || m.value(1) != "osage" || len(m.options[1]) != 4 {
 		t.Fatal(m.options, m.index)
 	}
 	press(hid.KeyboardKeyEnter)
@@ -60,18 +60,18 @@ func TestMainMenu(t *testing.T) {
 }
 func TestFleet(t *testing.T) {
 	for _, id := range fleet {
-		g := game{radio: &receiver{}}
+		g := game{}
 		m, err := newFlightMenu(t.TempDir(), id, "", sim.GrassGear(), sim.Weather{}, &g)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(m.options[2]) != 2 || len(m.options[1]) != 6 || len(launchRows) != len(rows) {
+		if len(m.options[2]) != 3 || m.controller().id != keyboardInfo.id || len(m.options[1]) != 3 || len(launchRows) != len(rows) {
 			t.Fatal(m.options)
 		}
 		if err := m.prepare(&g); err != nil {
 			t.Fatal(err)
 		}
-		if g.craft != id || g.flight.Aircraft() != m.models[id] || len(trainerSkin(g.flight.Aircraft()).verts) == 0 {
+		if g.radio != nil || g.craft != id || g.flight.Aircraft() != m.models[id] || len(trainerSkin(g.flight.Aircraft()).verts) == 0 {
 			t.Fatal(id)
 		}
 	}

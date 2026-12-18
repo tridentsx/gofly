@@ -91,7 +91,7 @@ func (g *Gate) Allow(ready, resume bool, throttle float64) bool {
 	return !g.Paused
 }
 
-// Sample crosses the local pipe from the SDL reader to the renderer.
+// Sample carries one polled controller reading to the flight loop.
 type Sample struct {
 	Connected  bool
 	Command    Command

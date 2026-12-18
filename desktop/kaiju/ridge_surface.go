@@ -166,19 +166,30 @@ func shoulders() skin {
 func grassBlades() skin {
 	var s skin
 	r := rand.New(rand.NewPCG(318, 4))
-	for range 1300 {
+	for range 2050 {
 		x, z := .9+15*r.Float32(), (r.Float32()-.5)*34
+		// Taper the wind-animated patch into the surrounding turf.
+		fade := float32(smooth(float64(16-x)/3.7) * smooth((17-math.Abs(float64(z)))/5))
+		if fade < .04 {
+			continue
+		}
 		for range 6 {
 			p := matrix.Vec3{x + r.Float32()*.24, -.026, z + r.Float32()*.24}
 			a := r.Float64() * math.Pi
-			edge := matrix.Vec3{float32(math.Cos(a)) * .009, 0, float32(math.Sin(a)) * .009}
-			tip := p.Add(matrix.Vec3{r.Float32() * .04, .048 + .087*r.Float32(), r.Float32() * .035})
-			shade := .36 + .28*r.Float32()
-			col := matrix.NewColor(shade*.59, shade, .095, 1)
+			edge := matrix.Vec3{float32(math.Cos(a)) * .0065, 0, float32(math.Sin(a)) * .0065}
+			tip := p.Add(matrix.Vec3{r.Float32() * .04, .033 + fade*(.021+.079*r.Float32()), r.Float32() * .035})
+			shade := .165 + .177*r.Float32()
+			col := matrix.NewColor(shade*.48, shade, .025, 1)
 			for _, sign := range []float32{-1, 1} {
 				start := uint32(len(s.verts))
-				for _, v := range []matrix.Vec3{p.Subtract(edge.Scale(sign)), p.Add(edge.Scale(sign)), tip} {
-					s.verts = append(s.verts, rendering.Vertex{Position: v, Normal: matrix.Vec3Up(), Color: col})
+				for k, v := range []matrix.Vec3{p.Subtract(edge.Scale(sign)), p.Add(edge.Scale(sign)), tip} {
+					tint := col
+					if k < 2 {
+						tint[0] *= .48
+						tint[1] *= .52
+						tint[2] *= .33
+					}
+					s.verts = append(s.verts, rendering.Vertex{Position: v, Normal: matrix.Vec3Up(), Color: tint})
 				}
 				s.indices = append(s.indices, start, start+1, start+2)
 			}

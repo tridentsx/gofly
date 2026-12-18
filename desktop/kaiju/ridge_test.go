@@ -9,7 +9,7 @@ import (
 )
 
 func TestPineRidge(t *testing.T) {
-	land, props := ridgeMeshes()
+	land, props := ridgeGeometry()
 	if len(props.indices) < 10000 {
 		t.Fatal("missing scenery")
 	}
@@ -29,7 +29,7 @@ func TestPineRidge(t *testing.T) {
 			t.Fatal("triangle interpolation", p)
 		}
 	}
-	for _, fieldID := range []string{"ridge", "ridge-hd"} {
+	for _, fieldID := range []string{"ridge-hd"} {
 		for _, id := range fleet {
 			g := game{circuit: true}
 			m, err := newFlightMenu(t.TempDir(), id, fieldID, sim.GrassGear(), sim.Weather{}, &g)

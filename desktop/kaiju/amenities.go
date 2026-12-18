@@ -22,10 +22,9 @@ func siteAmenities(id string) skin {
 	at(a.Hangar.X, a.Hangar.Z, high).hangar(a.Hangar, a.HangarEave, float32(high-low), snow)
 
 	low, high = a.Lot.Level(id)
-	lot := at(a.Lot.X, a.Lot.Z, high)
-	lot.parkingLot(a.Lot, float32(high-low), snow)
-	for i, c := range a.Cars {
-		at(c.X, c.Z, high).car(carPaints[i%len(carPaints)], snow)
+	at(a.Lot.X, a.Lot.Z, high).parkingLot(a, float32(high-low))
+	for _, c := range a.Cars {
+		s.appendSkin(carSkin(c.Model, matrix.Vec3{float32(c.X), float32(high + lotSurface), float32(c.Z)}, snow), matrix.Vec3{})
 	}
 	for _, p := range a.Picnic {
 		at(p[0], p[1], field.SiteHeight(id, p[0], p[1])).picnicTable()
@@ -34,12 +33,6 @@ func siteAmenities(id string) skin {
 		at(p[0], p[1], field.SiteHeight(id, p[0], p[1])).mechanicsTable()
 	}
 	return s
-}
-
-var carPaints = []matrix.Color{
-	matrix.NewColor(.62, .07, .05, 1), matrix.NewColor(.08, .17, .36, 1),
-	matrix.NewColor(.78, .79, .8, 1), matrix.NewColor(.09, .095, .1, 1),
-	matrix.NewColor(.2, .33, .22, 1),
 }
 
 // hangar is a steel-clad gable shed with its door facing +X. Local origin is
@@ -105,45 +98,12 @@ func (b pitBuilder) hangar(f field.Spot, eaveHeight float64, drop float32, snow 
 	b.box(0, peak+.05, 0, 2*hx+.7, .1, .3, trim)
 }
 
-// parkingLot is a level gravel or ploughed pad with painted bays.
-func (b pitBuilder) parkingLot(f field.Spot, drop float32, snow bool) {
-	hx, hz := float32(f.HalfX), float32(f.HalfZ)
-	surface := matrix.NewColor(.23, .23, .24, 1)
-	line := matrix.NewColor(.86, .85, .78, 1)
-	if snow {
-		surface = matrix.NewColor(.47, .5, .55, 1)
-		line = matrix.NewColor(.96, .62, .12, 1)
-	}
-	b.box(0, -.5*drop+.01, 0, 2*hx, drop+.06, 2*hz, surface)
-	for x := -hx + .5; x <= hx; x += 3 {
-		b.box(x, .045, -.4, .1, .005, 2*hz-1.6, line)
-	}
-	// Wheel stops at the head of each bay.
-	for x := -hx + 2; x < hx; x += 3 {
-		b.box(x, .08, -hz+.9, 1.5, .12, .2, matrix.NewColor(.62, .61, .58, 1))
-	}
-}
-
-// car is a generic hatchback, nose toward -Z, standing on the local origin.
-func (b pitBuilder) car(paint matrix.Color, snow bool) {
-	glass := matrix.NewColor(.07, .1, .13, 1)
-	black := matrix.NewColor(.04, .04, .045, 1)
-	b.box(0, .62, 0, 1.76, .6, 4.2, paint)
-	b.box(0, .4, -2.12, 1.7, .22, .12, black)
-	b.box(0, .4, 2.12, 1.7, .22, .12, black)
-	b.box(0, 1.17, .3, 1.58, .52, 2.3, glass)
-	b.box(0, 1.45, .35, 1.5, .06, 2.05, paint)
-	for _, side := range []float32{-1, 1} {
-		b.box(side*.5, .78, -2.11, .32, .12, .04, matrix.NewColor(.95, .93, .82, 1))
-		b.box(side*.62, .78, 2.11, .3, .1, .04, matrix.NewColor(.7, .05, .04, 1))
-	}
-	if snow {
-		b.box(0, 1.5, .35, 1.4, .05, 1.9, matrix.NewColor(.92, .94, .97, 1))
-		b.box(0, .935, -1.5, 1.6, .03, 1.1, matrix.NewColor(.92, .94, .97, 1))
-	}
-	for _, x := range []float32{-.8, .8} {
-		for _, z := range []float32{-1.35, 1.35} {
-			b.skin.parkedWheel(b.origin.Add(matrix.Vec3{x, .33, z}), .33)
-		}
+// parkingLot is the level concrete pad under the asphalt surface drawn by
+// drawLot, with a precast wheel stop at the head of every bay.
+func (b pitBuilder) parkingLot(a field.Amenities, drop float32) {
+	hx, hz := float32(a.Lot.HalfX), float32(a.Lot.HalfZ)
+	b.box(0, -.5*drop+lotSurface/2-.01, 0, 2*hx, drop+lotSurface, 2*hz, matrix.NewColor(.44, .43, .41, 1))
+	for _, x := range a.Bays {
+		b.box(float32(x-a.Lot.X), lotSurface+.06, -hz+field.CarNose+.3, 1.6, .12, .2, matrix.NewColor(.6, .59, .56, 1))
 	}
 }

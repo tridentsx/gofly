@@ -154,6 +154,7 @@ func (g *game) drawSite(base *rendering.Material) {
 	}
 	details.appendSkin(siteAmenities(id), matrix.Vec3{})
 	g.drawStaticField(id+"-details", details, solid)
+	g.drawLot(id, solid, packed)
 	var forest skin
 	var batch pineBatches
 	for i, p := range field.Trees(id) {

@@ -1,6 +1,9 @@
 package field
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 func TestAmenities(t *testing.T) {
 	for _, id := range []string{Winter, Lake} {
@@ -19,9 +22,22 @@ func TestAmenities(t *testing.T) {
 		}
 		_, lot := a.Lot.Level(id)
 		for _, c := range a.Cars {
-			if !a.Lot.contains(c.X, c.Z, -c.HalfX) || !SiteObstacle(id, c.X, c.Z, lot+1) || SiteObstacle(id, c.X, c.Z, lot+c.Height+.1) {
+			s := CarSizes[c.Model]
+			if !a.Lot.contains(c.X, c.Z-c.HalfZ+.01, 0) || !a.Lot.contains(c.X+c.HalfX, c.Z+c.HalfZ, 0) ||
+				!SiteObstacle(id, c.X, c.Z, lot+s[1]-.1) || SiteObstacle(id, c.X, c.Z, lot+s[1]+.1) {
 				t.Fatal(id, "car", c)
 			}
+			// Each car sits in a bay, inside its painted lines.
+			inBay := false
+			for _, b := range a.Bays {
+				inBay = inBay || math.Abs(c.X-b) < .01
+			}
+			if !inBay || c.HalfX*2 > BayWidth-.6 || c.Z+c.HalfZ > a.Lot.Z-a.Lot.HalfZ+BayDepth {
+				t.Fatal(id, "car outside its bay", c)
+			}
+		}
+		if first, last := a.Bays[0]-BayWidth/2, a.Bays[len(a.Bays)-1]+BayWidth/2; first < a.Lot.X-a.Lot.HalfX || last > a.Lot.X+a.Lot.HalfX {
+			t.Fatal(id, "bays overrun the lot", first, last)
 		}
 		for _, p := range Trees(id) {
 			if keepClear(id, p.X, p.Z) {

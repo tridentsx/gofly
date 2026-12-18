@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	_ "embed"
 	"fmt"
 	"math"
 	"os"
@@ -90,7 +92,18 @@ func hdLighting(sun, environment string, mist, photo bool) (lighting.Profile, er
 func hdFile(name string) string {
 	return filepath.Join(resourceDir, "ridge-"+name)
 }
+
+// skyHDR is the 1K Radiance version of the Rural Asphalt Road HDRI (CC0),
+// written by tools/ridge_assets.py. It lights and reflects the HD fields.
+//
+//go:embed surface/sky.hdr
+var skyHDR []byte
+
+// bakeSky loads -sky-map when given, otherwise the embedded 1K sky.
 func bakeSky(path string) (string, error) {
+	if path == "" {
+		return lighting.BakeHDR(bytes.NewReader(skyHDR))
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return "", err
@@ -116,8 +129,10 @@ func (g *game) prepareHD() (*rendering.Material, error) {
 		g.timings.temporalRequested = g.taa
 		fmt.Printf("Kaiju field ranges requested: %t\n", g.fieldRanges)
 	}
-	env, err := bakeSky(hdFile("sky.hdr"))
-	if err != nil {
+	env, err := "", error(nil)
+	if g.skyMap == "off" {
+		fmt.Println("Using procedural sky lighting: -sky-map off")
+	} else if env, err = bakeSky(g.skyMap); err != nil {
 		fmt.Fprintln(os.Stderr, "Using procedural sky lighting:", err)
 		env = ""
 	}

@@ -35,6 +35,8 @@ type game struct {
 	explicitWeather, showMenuRequested bool
 	randomWind                         bool // roll new wind for every flight
 	marks                              hudMarks
+	menuSounds                         menuSounds
+	skyMap                             string
 	water                              lakeSurface
 	sunTime                            string
 	mist, photoLighting                bool
@@ -118,6 +120,7 @@ func main() {
 	flag.BoolVar(&g.photoLighting, "photo-lighting", false, "higher quality skylight, contact shadows and highlight bloom on HD fields")
 	flag.BoolVar(&g.mist, "mist", false, "add distance mist to HD fields")
 	flag.StringVar(&g.sunTime, "sun", "noon", "HD fields: morning, noon or evening")
+	flag.StringVar(&g.skyMap, "sky-map", "", "HD fields: Radiance .hdr sky map file, or off for procedural sky lighting (default built-in 1K sky)")
 	pano := flag.String("pano", "", "direct flight with a stitched full-sphere 2:1 JPEG")
 	flag.StringVar(&g.shot.path, "shot", "", "save the flight frame at -shot-at seconds to this PNG and quit")
 	flag.Float64Var(&g.shot.at, "shot-at", 6, "simulated seconds into the flight for -shot")
@@ -732,6 +735,9 @@ func (g *game) update(dt float64) {
 	if g.splash != nil {
 		g.updateSplash(len(kb.KeyPresses()) > 0 || w.Mouse.Pressed(0))
 		return
+	}
+	if g.start != nil || g.menu.open {
+		g.menuClick(kb)
 	}
 	if g.start != nil {
 		g.start.update(g, kb)

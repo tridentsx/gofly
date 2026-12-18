@@ -63,6 +63,21 @@ Choose Airfield in the menu. All three locations work without panorama ZIPs.
 They use Kaiju’s HD lighting, including the Sun row and optional `-clouds`,
 `-photo-lighting` and `-mist`. The `-hd` switch sets the window resolution.
 
+### Window size and full screen
+
+On Windows GoFly opens at three quarters of the desktop width, at 16:9 and
+at least 1280x720. `-hd` opens at exactly 1920x1080, which suits captures.
+On Linux and macOS it opens at 1280x720. Press **F11**, or start with
+`-fullscreen`, for a borderless window that covers the monitor at its own
+resolution. F11 again returns to the previous window size.
+
+The HUD, wind panel, locator and menus follow the desktop scale setting,
+such as 150% or 200% on many laptops, but never grow larger than the window
+allows. Frame rate falls roughly in step with the number of pixels. On an
+integrated AMD Radeon 860M, Frost Valley with every effect on runs at about
+80 frames/s in a 1900x1068 window and about 41 frames/s full screen at
+2560x1600. Use a window if full screen is not smooth enough.
+
 | Airfield | Field ID | Flying conditions |
 |---|---|---|
 | [Pine Ridge HD](#pine-ridge-hd) | `ridge-hd` | Paved strip, club buildings and an automatic tour |
@@ -339,6 +354,7 @@ select a new preset. Resetting or changing presets clears the history.
 | T | Take over a script on the keyboard and pause |
 | R | Reset airborne, or restart the active circuit on the runway, and pause |
 | Esc | Back to the main menu (quits from the menu) |
+| F11 | Full screen on or off, also in the menus |
 
 The keyboard starts at trim power. On resume hold Q until the throttle
 reads 5% or less, press Space, then restore power with E. Script playback

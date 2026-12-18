@@ -52,22 +52,22 @@ func TestLocator(t *testing.T) {
 	if right.visible() {
 		t.Fatal("right of view", right)
 	}
-	if x, y, a := right.edge(1920, 1080, 48); math.Abs(x-(1920-48)) > 1e-6 || math.Abs(y-540) > 1e-6 || math.Abs(a-90) > 1e-6 {
+	if x, y, a := right.edge(1920, 1080, 48, hudClear); math.Abs(x-(1920-48)) > 1e-6 || math.Abs(y-540) > 1e-6 || math.Abs(a-90) > 1e-6 {
 		t.Fatal("right edge", x, y, a)
 	}
 	behind := project(eye, target, up, 90, 16./9, matrix.Vec3{-5, 0, 40})
 	if behind.ahead || behind.visible() {
 		t.Fatal("behind", behind)
 	}
-	if x, _, a := behind.edge(1920, 1080, 48); x > 960 || a < 180 {
+	if x, _, a := behind.edge(1920, 1080, 48, hudClear); x > 960 || a < 180 {
 		t.Fatal("behind on the left should point left", x, a)
 	}
 	// Straight behind points to a side, the way to turn round.
-	if x, y, a := project(eye, target, up, 90, 16./9, matrix.Vec3{0, 0, 40}).edge(1920, 1080, 48); math.Abs(y-540) > 1e-6 || (a != 90 && a != 270) || (x > 48 && x < 1920-48) {
+	if x, y, a := project(eye, target, up, 90, 16./9, matrix.Vec3{0, 0, 40}).edge(1920, 1080, 48, hudClear); math.Abs(y-540) > 1e-6 || (a != 90 && a != 270) || (x > 48 && x < 1920-48) {
 		t.Fatal("straight behind", x, y, a)
 	}
 	// High and behind on the right: right edge, above centre, below the HUD.
-	if x, y, _ := project(eye, target, up, 30, 16./9, matrix.Vec3{7, 6, 22}).edge(1920, 1080, 48); x < 1800 || y >= 540 || y < hudClear {
+	if x, y, _ := project(eye, target, up, 30, 16./9, matrix.Vec3{7, 6, 22}).edge(1920, 1080, 48, hudClear); x < 1800 || y >= 540 || y < hudClear {
 		t.Fatal("high behind", x, y)
 	}
 }

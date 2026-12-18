@@ -36,19 +36,3 @@ func TestFloatLoads(t *testing.T) {
 		t.Fatal("shore")
 	}
 }
-func TestValleyBelowLaunch(t *testing.T) {
-	g := GrassGear()
-	g.Site = field.Alpine
-	s := g.RunwayState()
-	s.Position = Vec{Y: 190, Z: 85}
-	if g.hitScenery(s) || g.Contact(Flight{State: s}).Supported() {
-		t.Fatal("phantom runway over valley")
-	}
-	s.Position.Z = 245
-	if !g.hitScenery(s) {
-		t.Fatal("valley floor")
-	}
-	if RidgeLift(Vec{Y: 50}, Vec{Y: -4}) < 2 || RidgeLift(Vec{Y: 50}, Vec{Y: 4}) != 0 {
-		t.Fatal("wind direction")
-	}
-}

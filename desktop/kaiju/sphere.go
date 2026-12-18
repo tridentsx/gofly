@@ -89,7 +89,7 @@ func (s *sphere) draw(h *engine.Host) error {
 			verts, indices := s.patch(rect)
 			data := shader_data_registry.Create("unlit").(*shader_data_registry.ShaderDataUnlit)
 			data.UVs = matrix.Vec4{0, 0, 1, 1}
-			h.Drawings.AddDrawing(rendering.Drawing{Mesh: h.MeshCache().Mesh(key, verts, indices), Transform: &e.Transform, ShaderData: data, ViewCuller: &h.Cameras.Primary, Material: mat.CreateInstance([]*rendering.Texture{tex})})
+			addDrawing(h, rendering.Drawing{Mesh: h.MeshCache().Mesh(key, verts, indices), Transform: &e.Transform, ShaderData: data, ViewCuller: &h.Cameras.Primary, Material: mat.CreateInstance([]*rendering.Texture{tex})})
 		}
 	}
 	s.pixels = nil

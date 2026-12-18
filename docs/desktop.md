@@ -1,6 +1,6 @@
 # Desktop flight and landing practice
 
-![Pilot view rendered with the SDL software backend](physics/trainer-view.png)
+![Pilot view from the headless snapshot renderer](physics/trainer-view.png)
 
 ## Startup screen
 
@@ -42,13 +42,14 @@ Swift and Meadow are original variations on the trainer airframe.
 Swift has a low, swept wing and lower canopy. Meadow has a narrower
 cabin and a strut-braced high wing. These visual details do not change
 the aerodynamic calculations.
-The Cub has a black left wing stripe. The other aircraft have a yellow left wingtip marking. The grass strip is always
-available. Panorama choices depend on the installed scenery ZIPs.
+The Cub has a black left wing stripe. The other aircraft have a yellow left wingtip marking. The menu opens on
+Pine Ridge HD. Panorama choices depend on the installed scenery ZIPs.
 
 **Runway** starts paused. Lower throttle and press **Space** to fly.
 **Airborne** starts in level flight. **Circuit** automates the takeoff,
-circuit and landing. For USB, use `-usb 0 -menu` with your calibrated
-device index. USB offers the two manual starts and begins paused.
+circuit and landing until **T** hands control to your controller.
+Pick the controller on the **Controller** row, see below. A USB
+controller always begins paused.
 
 Explicit aircraft, field, USB, demo, control check or circuit options
 skip the menu unless you include `-menu`. Use `-menu=false` for a direct
@@ -56,17 +57,15 @@ default flight.
 
 ## Built-in 3D airfields
 
-Choose Airfield in the menu. All four locations work without panorama ZIPs.
-Pine Ridge also has a lighter rendering option, `ridge`. The other fields
-use Kaiju’s HD lighting, including the Sun row and optional `-clouds`,
+Choose Airfield in the menu. All three locations work without panorama ZIPs.
+They use Kaiju’s HD lighting, including the Sun row and optional `-clouds`,
 `-photo-lighting` and `-mist`. The `-hd` switch sets the window resolution.
 
 | Airfield | Field ID | Flying conditions |
 |---|---|---|
 | [Pine Ridge HD](#pine-ridge-hd) | `ridge-hd` | Paved strip, club buildings and an automatic tour |
-| Frost Valley | `winter` | 120 × 10 m packed-snow strip with orange edge poles |
-| Cedar Lake | `lake` | Twin floats, dock and a buoy-marked water lane |
-| Summit Pass | `alpine` | Motor-off release over an east-facing slope and a valley about 180 m deep |
+| Frost Valley | `winter` | 120 × 10 m packed-snow strip with orange edge poles, hangar, parking and pit area |
+| Cedar Lake | `lake` | Twin floats, dock, a buoy-marked water lane and a lakeside hangar, parking and picnic area |
 
 ### Frost Valley
 
@@ -101,8 +100,11 @@ water takeoff and splashdown with the following command.
 ./desktop/run-kaiju.sh -windows -hd -field lake -aircraft cub -circuit -rear -sun morning -aa -clouds -photo-lighting -fps 60
 ```
 
-Kaiju’s ocean material supplies the background waves, ripples and sun
-glints. Each wet pontoon leaves its own foam trail and spreading crest.
+Kaiju’s ocean material supplies waves, ripples and sun glints. GoFly
+samples terrain height along 512 bearings from the pilot to approximate
+the reflected skyline. Ripple normals break up the reflection. The effect
+uses the lakebed depth to lighten shallows and darkens the water beneath
+the dock. Aircraft and trees are outside this reflection model. Each wet pontoon leaves its own foam trail and spreading crest.
 Spray responds to speed, touchdown velocity and wind. Old wakes remain
 on the water for up to four seconds after liftoff.
 
@@ -112,26 +114,37 @@ They use the same dimensions across aircraft and retain the aircraft’s
 original mass and inertia. Water contact uses mean lake level. The small
 animated waves are visual. Coefficients are provisional.
 
-### Summit Pass
+### Mountains, haze and facilities
 
-![Summit Pass](../desktop/kaiju/previews/alpine.jpg)
+Frost Valley and Cedar Lake surround the field with ridged fractal
+mountains: sharp crests, spurs and valleys at several scales, with some
+summits standing clear of the range. The same heights drive rendering,
+tree placement and terrain collision.
+
+Rock faces show layered bedding and dark water streaks. At Cedar Lake the
+lower slopes carry dark forest up to a ragged tree line, and the water
+reflects forest, rock and snow in the mirrored range.
+
+All three fields use a low layer of blue-grey haze for aerial
+perspective. Distant ridges fade toward the sky while the sky overhead
+stays clear. It is one of Kaiju's atmosphere fog volumes, so it costs
+almost nothing.
+
+Behind the pilot stand, both fields have a steel hangar facing the strip
+or the water, a parking lot with cars, picnic tables and service benches.
+The hangar and cars are solid, like the Pine Ridge clubhouse. On sloping
+ground they stand on level pads.
+
+### Frame captures
+
+`-shot file.png` saves one rendered frame and quits. Kaiju reads the frame
+back from the GPU, so no screen capture is involved. `-shot-at` sets the
+simulated second, default 6. `-shot-view` fixes the camera as eye and
+target in metres, east, up, south.
 
 ```sh
-./desktop/run-kaiju.sh -windows -hd -field alpine -sun morning -aa -clouds -photo-lighting -fps 60
+./desktop/run-kaiju.sh -hd -field lake -aircraft cub -circuit -menu=false -shot lake.png -shot-at 3 -shot-view 15,16,-70,-15,1,5
 ```
-
-Direct launch selects the Meadow 186 with power off. Press **Space** to
-release. Fly along the ridge and turn out over the valley. The HUD reports
-the estimated upward air speed as **LIFT** and altitude relative to the
-launch shelf. The default 3.5 m/s easterly wind produces rising air beside
-the crest. Try `-weather calm` to compare the glide without slope lift.
-Explicit wind settings override the slope default.
-
-**G** repeats the slope launch. **P** sets up an approach to the shelf marked
-with white crosses behind the pilot. Motor power remains available for
-recovery. Summit Pass uses manual slope flying and has no runway circuit.
-The lift model approximates steady flow across the ridge. It omits thermal
-columns and lee-side turbulence.
 
 ## Desktop packages
 
@@ -179,20 +192,65 @@ gofly root, one at a time.
 ```
 
 The launcher uses Go 1.27.4 by default. Set `KAIJU_GO` to select another
-compatible toolchain. The renderer builds with cgo disabled. On Linux the separate
-USB reader needs SDL2 and cgo. Calibrate in the SDL2 window first, then
-close it before launching the Kaiju USB mode. The reader sends normalized
-commands over a local pipe. No network server or controller output is used.
-Input loss, a closed pipe or samples older than 200 ms pause flight.
-After reconnect, lower throttle and press Space. If the reader process
-exits, restart the launcher. Calibration and the M monitor remain in SDL2.
+compatible toolchain. Everything builds with cgo disabled, and no C
+compiler, SDL or other native library is needed on any platform. Joysticks
+are read in-process, see [Controller menu](#controller-menu). No network
+server or controller output is used. Input loss or samples older than
+200 ms pause flight. After reconnect, lower throttle and press Space.
 
 The camera uses the current window aspect ratio to convert the horizontal
 field of view displayed in the HUD to Kaiju's vertical angle. The field
 and sky meet at the horizon. Z switches zoom, R resets, Space pauses and
 Esc quits. The other keyboard controls are listed below. The Linux client
 built locally and the Windows client cross-compiled. X11 window creation
-was blocked in the sandbox. The image above is the SDL2 view.
+was blocked in the sandbox. The image above comes from the headless
+snapshot renderer described below.
+
+## Controller menu
+
+The main menu's **Controller** row picks Keyboard, a USB joystick or
+transmitter. Use Left and Right to
+switch. The list refreshes each time, so you can plug a device in while
+the menu is open. Press **Enter** on the row to open Controller setup:
+
+| Row | Left / Right |
+|---|---|
+| Controller | switch device |
+| Calibration | press Enter, then hold each of the 12 prompted positions and press Enter |
+| Roll, Pitch, Yaw trim | 1% steps up to ±25%, held even with centered sticks |
+| Roll, Pitch, Yaw rate | dual rate, 20 to 100% of full throw |
+| Expo | 0 to 90%, softer around center, full throw unchanged |
+| Mix | Off, Aileron > Rudder, Rudder > Aileron, Throttle > Elevator |
+| Mix amount | −100 to +100% of the source channel added to the target |
+
+The bottom four rows are a live test of exactly what the aircraft will
+receive: calibration, then rate and expo, then the mix, then trim. During
+calibration they show raw axes A0 to A7 instead. Backspace resets the
+selected row; on the Controller row it resets all tuning. Keyboard flight
+uses trim, rates and mixes too.
+
+With Keyboard selected, the Calibration row becomes **Keys**. Enter opens
+the key page: pick an action, press Enter, then the new key (Esc cancels).
+Arrow keys and others are allowed. Keys that already run a simulator
+function (Space, Esc, Enter, F1, R, B, N, H, Z, C, V, X, M, T, P, G) are
+refused. Choosing a key another action uses swaps the two. Backspace
+restores one default, and the Defaults row restores all. Hold keys to
+watch the live bars. Assignments save to `gofly/keyboard/keys.json`.
+Esc returns to the main menu.
+
+Changes save at once next to the calibration as `<profile>-tuning.json`.
+The last controller you flew is selected next time. A USB device must be
+calibrated before **Enter** will start a flight with it.
+
+Windows reads joysticks through WinMM. Linux reads `/dev/input/js*`
+directly, with no SDL, so your user needs read access (usually the
+`input` group). macOS uses the IOKit HID Manager through Kaiju's
+framework loader, so the release app needs neither SDL nor cgo. It lists
+HID joysticks, gamepads and multi-axis controllers with at least four
+analog axes, numbered X, Y, Z, Rx, Ry, Rz, then slider and dial. Put the
+transmitter in USB joystick (HID) mode. Profiles live in `gofly/winmm`,
+`gofly/js` and `gofly/hid` under the user config directory. Earlier
+Windows `-calibrate` profiles still load.
 
 ## Windows transmitter setup
 
@@ -212,8 +270,8 @@ right roll, pull and right rudder, with throttle going from 0 to 100%.
 Press Ctrl+C to leave the monitor. Flight starts paused.
 
 In USB flight, press **C** while paused to check the sticks from behind
-the aircraft. The HUD shows calibrated percentages before trim. The surfaces
-include pitch trim. Moving the throttle here only changes the readout.
+the aircraft. The HUD shows percentages after controller trim, rates and
+mixes. The surfaces also include the aircraft's level-flight pitch trim. Moving the throttle here only changes the readout.
 Press **C** again to return to the pilot view.
 Lower throttle fully and press Space. Test disconnect and reconnect while stationary.
 A loss should pause the simulation until throttle is low and Space is pressed.
@@ -222,28 +280,14 @@ Windows uses [WinMM joystick axes](https://learn.microsoft.com/en-us/windows/win
 and [device capabilities](https://learn.microsoft.com/en-us/windows/win32/api/joystickapi/ns-joystickapi-joycapsw).
 It supports six axis slots and requires four independent channels.
 If the list is empty, check joy.cpl. Profiles live in
-`%APPDATA%/gofly/winmm` separately from SDL calibration. The index and
+`%APPDATA%/gofly/winmm`. The index and
 reported device capabilities identify the profile. Identical devices may
 share the same information, so verify the monitor after changing devices.
 Recalibrate after changing the transmitter channel order or device slot.
-Linux SDL users can still run `./desktop/run-kaiju.sh -linux -usb 0`.
+On Linux and macOS the same `-list-usb`, `-calibrate` and `-monitor` flags
+work, with indices from `-list-usb`.
 
-## SDL2 client and transmitter calibration
-
-The headless commands still build with Go alone. For this prototype use
-Go 1.23.6 or newer with cgo, a C compiler, pkg-config and SDL2 development
-files including SDL2_test. On Debian or Ubuntu these are provided by
-build-essential, pkg-config and libsdl2-dev. The tested version is SDL 2.32.10.
-
-From the repository root, run one mode at a time.
-
-```sh
-cd desktop
-go run . -demo
-go run . -circuit
-go run .
-go run . -usb 0
-```
+## Flight practice
 
 The pilot stands at the origin, eye height 1.65 m. The initial pass starts
 26 m south, 22 m east and 3.4 m above the runway. The trainer flies north
@@ -252,7 +296,7 @@ commands. Press R and Space to repeat the demo. Use `-circuit` for a separate
 60-second takeoff, circuit and landing demonstration. Watch for touchdown
 near 39 seconds. The aircraft remains on the field after rollout.
 
-The practice keys below work in both clients. G and P leave script mode
+G and P leave script mode
 and pause. Press Space with low throttle to begin. For takeoff, raise
 power with E and pull gently with S near 11 m/s. The approach preset starts
 90 m south at 4 m height, descending at 0.85 m/s. Use small inputs and
@@ -261,7 +305,7 @@ select a new preset. Resetting or changing presets clears the history.
 
 | Keys | Action |
 |---|---|
-| A / D | Roll left / right |
+| A / D | Roll left / right (defaults; see Controller menu to change) |
 | W / S | Push / pull |
 | J / L | Rudder left / right |
 | Q / E | Decrease / increase throttle |
@@ -273,7 +317,7 @@ select a new preset. Resetting or changing presets clears the history.
 | B / N | Rewind 5 s / 1 s and pause, up to 30 s |
 | T | Take over a script on the keyboard and pause |
 | R | Reset airborne, or restart the active circuit on the runway, and pause |
-| Esc | Quit |
+| Esc | Back to the main menu (quits from the menu) |
 
 The keyboard starts at trim power. On resume hold Q until the throttle
 reads 5% or less, press Space, then restore power with E. Script playback
@@ -288,45 +332,25 @@ Return throttle to 5% or lower before resuming. The first new tick discards
 the old future and recorded commands blend into live inputs over 0.2 s.
 The rolling history stays in memory for this session.
 
-## Transmitter setup
+## Snapshot renderer
 
-Use a joystick-capable transmitter exposed to this OS. SDL indices start
-at zero. The app only reads the selected device. Use an unmixed linear
-profile in the transmitter. The simulator applies no expo.
-
-1. Start with `go run . -usb 0`. M shows or hides the monitor. Check the
-   device name, raw axis numbers, pressed buttons and hat values. The
-   monitor displays up to 16 axes. Discovery samples every reported axis.
-2. Press C to redo calibration. Follow the prompts in roll, pitch, yaw,
-   throttle order. Hold other controls still. Press Enter at center,
-   then the requested positive endpoint, then the negative endpoint.
-   For throttle use midpoint, high and low. The center is calculated
-   from the throttle endpoints.
-3. Verify positive roll for right, pitch for pull and yaw for right.
-   Keys 1–4 reverse their respective channels. Use = or - to adjust
-   the common deadband in one percentage point steps. Observe the
-   calibrated values before flying.
-4. Lower throttle to at most 5% and press Space. Disconnecting pauses
-   the simulation. Reconnect, verify the profile and explicitly resume
-   with low throttle. The monitor closes on successful resume.
-
-Profiles are JSON under the OS user configuration directory in
-`gofly/profiles`. Filenames hash the SDL GUID and serial. Devices without
-a serial use the joystick index as a fallback. Identical devices can swap
-indices, so check assignments after reconnecting.
-
-## Reproducible checks
-
-Run in `desktop/` on Linux. The virtual test creates an SDL test joystick
-and injects events only into that virtual device.
+`desktop/` is a small pure-Go software renderer that writes one 1280x720
+PNG of the shared physics, with no window. It replaced the SDL2 prototype,
+so it needs no cgo, and it is how the documentation views were produced.
+Run it from `desktop/`:
 
 ```sh
-go test -count=1 -tags virtual -v ./...
-SDL_VIDEODRIVER=dummy go run . -snapshot /tmp/level.png
-SDL_VIDEODRIVER=dummy go run . -demo -tick 370 -snapshot /tmp/bank.png
+go run . -snapshot /tmp/level.png
+go run . -demo -tick 370 -snapshot /tmp/bank.png
+go run . -circuit -tick 840 -snapshot /tmp/circuit.png
 ```
 
-For physical acceptance verify all four channels, switch reporting,
+`-tick` advances the scripted demo or circuit (0 to 15000 at 250 Hz)
+before drawing. `-pt60`, `-damping` and `-stiffness` match the flight
+client. `go test ./...` in `desktop/` checks the renderer and frame-rate
+independence of the loop.
+
+For physical acceptance with a transmitter verify all four channels,
 profile reload after restart, unplug/replug and rejection of high-throttle
 resume. Check zoom, orientation, shadow, focus pause and live latency
 with a visible window. These checks are pending.
@@ -369,7 +393,7 @@ To verify the adapter independently of X11 and Vulkan, run from the root.
 
 ## Experimental PT-60
 
-Add `-pt60` to the SDL or Kaiju flight command. With a calibrated device
+Add `-pt60` to the flight or snapshot command. With a calibrated device
 use `./desktop/run-kaiju.sh -usb 0 -pt60` for the first joystick.
 See the [reference card](validation/pt60.md) for model limitations.
 
@@ -400,11 +424,8 @@ original ZIPs intact. No download or extraction is needed.
 | oaxaca | Oaxaca_HD.zip | 4096 × 1024 |
 | cabo | Cabo_HD.zip | 4096 × 1024 |
 | primavera | Primavera_HD.zip | 4096 × 1024 |
-| valley | CentralValley.zip | 1024 × 1024 |
-| mountain | HiddenMountain.zip | 1024 × 1024 |
-| sedona | Sedona.zip | 1024 × 1024 |
 
-Omit `-field` for the plain practice ground. The `-hd` flag requests a
+Omit `-field` for Pine Ridge HD. The `-hd` flag requests a
 1920 × 1080 window. Both trainers have shaped wings and a tapered fuselage.
 Omit `-pt60` to try the lighter synthetic trainer. Press Z to compare fixed
 and assisted zoom, and T to take control during an automated flight.
@@ -595,22 +616,15 @@ RC assumptions. The procedural covered airframe uses the proportions of
 uses two 104 mm main tyres ahead of the CG and a 36 mm steerable
 tailwheel. The tailwheel follows the rudder directly without caster slack.
 
-## Pine Ridge 3D
+## Pine Ridge terrain
 
-Select **Pine Ridge 3D** in the airfield row or run a PT-60 circuit directly.
-
-```sh
-./desktop/run-kaiju.sh -hd -field ridge -pt60 -circuit -aa -fps 60
-```
-
-The built-in field needs no scenery ZIP or running editor. Its 1.92 km
-square terrain has a level centre with a 120 m runway, mown grass,
+Pine Ridge HD needs no scenery ZIP or running editor. Its 1.92 km
+square terrain has a level centre with a 120 m runway,
 a clubhouse to the southwest and pine stands on the surrounding hills.
 Normal tyre contact applies on level ground. Contact with rising terrain,
 the clubhouse, shade structures, portable toilet or trees, and leaving the square trigger a crash. Use **B** to
 rewind or **R** to restart. The obstacle tests use approximate envelopes
 around the aircraft centre. Hill contact checks the wheel patches.
-The menu thumbnail is a schematic view along the runway.
 
 ### Regenerating the terrain
 
@@ -641,7 +655,7 @@ include any changes. No editor or engine source changes are needed.
 
 ## Pine Ridge HD
 
-On both Pine Ridge fields, **Circuit** (`-circuit`) takes off, turns left
+On Pine Ridge HD, **Circuit** (`-circuit`) takes off, turns left
 and flies a wider back leg at an 11 m target height. Assisted zoom widens
 and frames the aircraft above centre to show the clubhouse and horizon.
 The pilot camera tracks the
@@ -650,9 +664,7 @@ normal pilot view to see the whole panorama. Other fields keep the
 right-hand circuit. The separate `-demo` flag runs the short flyby.
 
 Select **Pine Ridge HD** in the main menu. The fourth row selects
-**noon**, **morning** or **evening**. The original **Pine Ridge 3D**
-remains a separate option. Both share the same elevation grid, obstacles,
-tyre contact and flight model. The menu shows the clubhouse for Pine Ridge 3D.
+**noon**, **morning** or **evening**.
 The HD preview shows a flight in morning light regardless of the selected sun angle.
 
 ```sh
@@ -811,9 +823,11 @@ disabling range culling. This tests frustum rejection independently of
 hardware depth testing. Current-frame Hi-Z requires at least 1,024 eligible
 placements per group in the pinned engine. No Pine Ridge group qualifies.
 
-With `-aa` or `-clouds`, Pine Ridge HD packs roughness into the unused
-colour alpha channel on opaque surfaces. This saves one filtered texture
-lookup per fragment. The startup log confirms `packed roughness true`.
+All four HD fields pack roughness into the unused diffuse texture alpha
+channel on opaque surfaces. The terrain shader varies rock colour and
+relief in world coordinates, places snow on gentler slopes and shades damp
+sand at the lake. It works independently of `-aa` and `-clouds`. The
+simulator uses stock Kaiju materials if the custom shader is unavailable.
 Repeat the same circuit with `-packed-ground=false` for the stock material
 and separate roughness map. Compare opaque and total GPU times at the
 same point on approach, especially around 40–45 seconds.
@@ -835,6 +849,5 @@ besides trees. These queries add overhead, so use plain `-stats` for speed
 comparisons.
 
 ```sh
-./desktop/run-kaiju.sh -hd -field ridge -pt60 -circuit -weather light -aa -fps 60 -stats
 ./desktop/run-kaiju.sh -hd -field ridge-hd -pt60 -circuit -weather light -aa -fps 60 -stats
 ```

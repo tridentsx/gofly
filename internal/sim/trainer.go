@@ -96,9 +96,6 @@ func (u Controls) SurfaceAngles(downRatio float64) [4]float64 {
 }
 
 func (t Trainer) Evaluate(f Flight, wind Vec) (Report, error) {
-	if t.gear.Site == field.Alpine {
-		wind.Z -= RidgeLift(f.Position, wind)
-	}
 	s := f.State
 	s.Velocity = s.Velocity.Add(wind.Scale(-1))
 	v := bodyVelocity(s)

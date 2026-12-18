@@ -36,13 +36,14 @@ jobs:
           cache-dependency-path: desktop/kaiju/go.sum
       - name: Validate contributed airfields and previews
         run: go run ./cmd/airfield check
-      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev glslang-tools
-      - name: Test and build SDL client
+      - run: sudo apt-get update && sudo apt-get install -y glslang-tools
+      - name: Test snapshot renderer
         working-directory: desktop
+        env:
+          CGO_ENABLED: "0"
         run: |
           go test -count=1 ./...
           go vet ./...
-          go build -o "$RUNNER_TEMP/gofly-sdl" .
       - run: ./desktop/prepare-kaiju.sh
       - name: Verify standalone module resolution
         working-directory: desktop/kaiju

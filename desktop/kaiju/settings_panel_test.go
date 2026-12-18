@@ -12,7 +12,7 @@ import (
 func TestSettingsViewport(t *testing.T) {
 	for _, size := range [][2]float32{{1280, 720}, {1920, 1080}, {1366, 768}, {800, 600}, {640, 360}, {360, 640}, {2560, 1080}, {3840, 2160}} {
 		width, height := size[0], size[1]
-		x, y, w, h, s := menuBounds(width, height)
+		x, y, w, h, s := menuBounds(width, height, len(rows))
 		if x < 0 || y < 0 || x+w > width || y+h > height || s <= 0 {
 			t.Errorf("%v clipped at %v", size, []float32{x, y, w, h})
 		}

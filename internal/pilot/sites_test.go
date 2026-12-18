@@ -29,36 +29,3 @@ func TestLakeCircuit(t *testing.T) {
 		}
 	}
 }
-
-func TestSlopeGlide(t *testing.T) {
-	g := sim.GrassGear()
-	g.Site = field.Alpine
-	l, err := NewAircraft(g, "meadow")
-	if err != nil {
-		t.Fatal(err)
-	}
-	l.Weather = sim.Weather{Speed: 3.5, From: 90}
-	l.Reset()
-	start := l.Now
-	for range 60 * 9 {
-		if err := l.Frame(1./60, Live{Trim: l.Level.Command.Pitch}); err != nil || l.Now.Crashed {
-			t.Fatal(err, l.Now)
-		}
-	}
-	t.Log(start.Position, l.Now.Position, l.Now.Velocity)
-	if l.Now.Servo.Throttle != 0 || l.Now.Position.Z > start.Position.Z {
-		t.Fatal("lost altitude in lift")
-	}
-	end := l.Now
-	if err := l.Back(2); err != nil {
-		t.Fatal(err)
-	}
-	for range 120 {
-		if err := l.Frame(1./60, Live{Trim: l.Level.Command.Pitch}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if l.Now != end {
-		t.Fatal("slope replay diverged")
-	}
-}

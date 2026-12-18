@@ -26,6 +26,7 @@ type timing struct {
 	last                  time.Time
 	samples               []time.Duration
 	elapsed               time.Duration
+	flight                func() string // optional simulation line for each report
 }
 
 func (t *timing) record(now time.Time, out io.Writer) {
@@ -47,6 +48,9 @@ func (t *timing) record(now time.Time, out io.Writer) {
 	n := len(t.samples)
 	ms := func(p int) float64 { return float64(t.samples[(n*p-1)/100]) / float64(time.Millisecond) }
 	fmt.Fprintf(out, "Kaiju updates: %.1f/s | median %.2f ms | p95 %.2f ms | p99 %.2f ms | max %.2f ms\n", float64(n)/t.elapsed.Seconds(), ms(50), ms(95), ms(99), ms(100))
+	if t.flight != nil {
+		fmt.Fprintln(out, t.flight())
+	}
 	if t.gpu != nil {
 		t.reportGPU(out)
 		if t.view != nil {

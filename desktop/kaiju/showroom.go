@@ -7,7 +7,6 @@ import (
 	"example.com/rcsim/internal/photo"
 	"fmt"
 	"image"
-	"image/color"
 	"image/jpeg"
 	"math"
 	"os"
@@ -43,6 +42,9 @@ type showroom struct {
 	current *displayPlane
 	photo   *ui.Panel
 	angle   float64
+
+	backdrop   *backdrop
+	noBackdrop bool
 }
 
 func newShowroom() *showroom {
@@ -55,6 +57,12 @@ func (s *showroom) hide() {
 	if s.photo != nil {
 		s.photo.Base().Hide()
 	}
+}
+
+// leave hides everything the menu drew in the scene before a flight starts.
+func (s *showroom) leave() {
+	s.hide()
+	s.backdrop.hide()
 }
 func (s *showroom) spin(dt float64) {
 	if s == nil || s.current == nil {
@@ -118,7 +126,11 @@ func (s *showroom) show(g *game, m *flightMenu, l previewLayout) {
 	fov := 360 / math.Pi * math.Atan(float64(l.height)/(2*distance*float64(pixels)))
 	g.camera.SetFOV(float32(fov))
 	sn, cs := float32(math.Sin(.42)), float32(math.Cos(.42))
-	g.camera.SetPositionAndLookAtWithUp(matrix.Vec3{0, distance * sn, distance * cs}, matrix.Vec3{}, matrix.Vec3Up())
+	eye := matrix.Vec3{0, distance * sn, distance * cs}
+	g.camera.SetPositionAndLookAtWithUp(eye, matrix.Vec3{}, matrix.Vec3Up())
+	if b := s.ensureBackdrop(g); b != nil {
+		b.place(eye, .42, float32(fov), l.width/l.height)
+	}
 	dy := (l.height/2 - l.y) / pixels
 	p.root.Transform.SetPosition(matrix.Vec3{(l.x - l.width/2) / pixels, dy * cs, -dy * sn})
 	s.spin(0)
@@ -161,7 +173,7 @@ func makePhoto(g *game, root, id string) (*ui.Panel, error) {
 //go:embed previews/*.jpg
 var sitePhotos embed.FS
 
-// Crop a horizon strip from a side face. The grass strip has no archive.
+// Crop a horizon strip from a side face of a downloaded panorama.
 func fieldThumbnail(root, id string) ([]byte, error) {
 	if photo.ValidID(id) {
 		return photo.Thumbnail(filepath.Join(root, "airfields", id))
@@ -170,47 +182,23 @@ func fieldThumbnail(root, id string) ([]byte, error) {
 		return sitePhotos.ReadFile("previews/" + id + ".jpg")
 	}
 	const w, h = 768, 256
+	panorama, err := readFieldFaces(root, id, 1)
+	if err != nil {
+		return nil, err
+	}
+	src, err := jpeg.Decode(bytes.NewReader(panorama.faces[0]))
+	if err != nil {
+		return nil, err
+	}
 	dst := image.NewRGBA(image.Rect(0, 0, w, h))
-	if id != "" {
-		panorama, err := readFieldFaces(root, id, 1)
-		if err != nil {
-			return nil, err
-		}
-		src, err := jpeg.Decode(bytes.NewReader(panorama.faces[0]))
-		if err != nil {
-			return nil, err
-		}
-		b := src.Bounds()
-		step := min(float64(b.Dx())/w, float64(b.Dy())/h)
-		for y := range h {
-			for x := range w {
-				dst.Set(x, y, src.At(b.Dx()/2+int(float64(x-w/2)*step), b.Dy()/2+int(float64(y-h/2)*step)))
-			}
-		}
-	} else {
-		for y := range h {
-			for x := range w {
-				c := color.RGBA{100, 181, 244, 255}
-				if y >= 116 {
-					c = color.RGBA{76, 147, 52, 255}
-					if y > 119 && absInt(x-w/2) < (y-119)*2 {
-						c = color.RGBA{105, 168, 68, 255}
-						if absInt(x-w/2) < 1+(y-119)/16 && (y-119)%34 < 18 {
-							c = color.RGBA{239, 241, 217, 255}
-						}
-					}
-				}
-				dst.SetRGBA(x, y, c)
-			}
+	b := src.Bounds()
+	step := min(float64(b.Dx())/w, float64(b.Dy())/h)
+	for y := range h {
+		for x := range w {
+			dst.Set(x, y, src.At(b.Dx()/2+int(float64(x-w/2)*step), b.Dy()/2+int(float64(y-h/2)*step)))
 		}
 	}
 	var buf bytes.Buffer
-	err := jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 90})
+	err = jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 90})
 	return buf.Bytes(), err
-}
-func absInt(n int) int {
-	if n < 0 {
-		return -n
-	}
-	return n
 }

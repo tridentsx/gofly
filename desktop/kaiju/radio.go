@@ -1,8 +1,6 @@
 package main
 
 import (
-	"encoding/json"
-	"io"
 	"math"
 	"sync"
 	"time"
@@ -24,17 +22,6 @@ func (r *receiver) publish(s input.Sample) {
 		r.lost = true
 	}
 	r.last = s
-}
-func (r *receiver) read(src io.Reader) {
-	d := json.NewDecoder(src)
-	defer r.publish(input.Sample{})
-	for {
-		var s input.Sample
-		if d.Decode(&s) != nil {
-			return
-		}
-		r.publish(s)
-	}
 }
 func (r *receiver) poll(now time.Time) (input.Command, bool) {
 	r.mu.Lock()

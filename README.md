@@ -4,7 +4,7 @@
 
 GoFly is an offline radio-controlled flight simulator written in Go with the
 Kaiju engine. Practise circuits from a pilot’s position on the ground, land
-a floatplane on Cedar Lake, or take a glider to Summit Pass. Rewind the last
+a floatplane on Cedar Lake, or try the packed snow at Frost Valley. Rewind the last
 few seconds to try a tricky approach again.
 
 The flight models are experimental. The [desktop guide](docs/desktop.md)
@@ -74,7 +74,7 @@ produce prereleases.
 
 ## Desktop flight prototype
 
-Four [3D flying locations](docs/desktop.md#built-in-3d-airfields) are available without scenery downloads. Keep flying at Pine Ridge, practise on packed snow at Frost Valley, fly twin floats at Cedar Lake or soar over Summit Pass.
+Three [3D flying locations](docs/desktop.md#built-in-3d-airfields) are available without scenery downloads. Keep flying at Pine Ridge, practise on packed snow at Frost Valley or fly twin floats at Cedar Lake.
 
 ```sh
 ./desktop/run-kaiju.sh -windows -hd -menu -field lake -sun morning -aa -clouds -photo-lighting -fps 60
@@ -85,9 +85,6 @@ Try [Pine Ridge HD](docs/desktop.md#pine-ridge-hd) with atmospheric lighting, dy
 ```sh
 ./desktop/run-kaiju.sh -hd -menu -field ridge-hd -pt60 -sun morning -circuit -weather light -aa -clouds -photo-lighting -fps 60
 ```
-
-Fly the built-in [Pine Ridge 3D](docs/desktop.md#pine-ridge-3d) field with
-`./desktop/run-kaiju.sh -hd -field ridge -pt60 -circuit -aa -fps 60`.
 
 Run `./desktop/run-kaiju.sh -hd -menu -aa -fps 60` to
 [choose an aircraft and airfield](docs/desktop.md#main-menu).
@@ -115,9 +112,8 @@ From the repository root, launch a complete Vulkan circuit.
 ./desktop/run-kaiju.sh -circuit
 ```
 
-Omit `-circuit` for keyboard flight. For the SDL2 renderer run
-`(cd desktop && go run . -circuit)`. Both clients share the same physics
-and tick loop. See the [desktop guide](docs/desktop.md) for Kaiju setup,
+Omit `-circuit` for keyboard flight. `(cd desktop && go run . -circuit -tick 9800 -snapshot touchdown.png)`
+renders a headless PNG from the same physics and tick loop. See the [desktop guide](docs/desktop.md) for Kaiju setup,
 USB calibration and pending live checks.
 
 Try the [experimental PT-60](docs/validation/pt60.md) with
@@ -129,7 +125,7 @@ speed and **Space** to repeat the landing. Press **T** before resuming to
 take over on the keyboard. **G** starts runway practice and **P** sets up
 an airborne approach.
 
-![SDL2 software rendering just after touchdown](docs/physics/touchdown.png)
+![Headless software rendering just after touchdown](docs/physics/touchdown.png)
 
 Run the remaining examples from the repository root with Go 1.23.6 or later.
 

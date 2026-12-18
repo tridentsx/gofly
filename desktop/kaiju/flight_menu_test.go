@@ -65,7 +65,7 @@ func TestFleet(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(m.options[2]) != 3 || m.controller().id != keyboardInfo.id || len(m.options[1]) != 3 || len(launchRows) != len(rows) {
+		if len(m.options[2]) != 3 || m.controller().id != keyboardInfo.id || len(m.options[1]) != 3 || len(launchRows) > len(rows) {
 			t.Fatal(m.options)
 		}
 		if err := m.prepare(&g); err != nil {

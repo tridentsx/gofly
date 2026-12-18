@@ -83,7 +83,8 @@ func (p *settingsPanel) draw(width, height float32, names, values []string, sele
 	p.paused.SetText(badge)
 	p.keys.SetText(keys)
 	p.resume.SetText(footer)
-	x, y, w, h, s := menuBounds(width, height, len(p.names))
+	// The main menu shares this panel with the longer flight settings list.
+	x, y, w, h, s := menuBounds(width, height, len(names))
 	root := p.panel.Base().Layout()
 	root.Scale(w, h)
 	root.SetOffset(x, y)
@@ -112,7 +113,15 @@ func (p *settingsPanel) draw(width, height float32, names, values []string, sele
 		put(p.names[i], 26, y, 208, 18, color)
 		put(p.values[i], 241, y, 200, 18, color)
 	}
-	bottom := float32(firstRow + rowHeight*len(p.names))
+	for i := len(names); i < len(p.names); i++ {
+		p.names[i].Base().Hide()
+		p.values[i].Base().Hide()
+	}
+	for i := range names {
+		p.names[i].Base().Show()
+		p.values[i].Base().Show()
+	}
+	bottom := float32(firstRow + rowHeight*len(names))
 	put(p.keys, 26, bottom+6, 410, 15, muted)
 	put(p.resume, 26, bottom+32, 410, 15, muted)
 }

@@ -292,3 +292,18 @@ along the body axis. A true polar_clamped marks a component that used an
 endpoint coefficient.
 
 [Trainer physics](docs/physics/trainer.md) · [Synthetic fixture](internal/aircraft/trainer.json)
+
+## Licence
+
+GoFly is source-available under the
+[PolyForm Noncommercial License 1.0.0](LICENSE). You may use, study,
+modify and share it for any noncommercial purpose, including personal
+flying, clubs, schools and research. Your own changes do not have to use
+the same licence, but you must pass on the licence terms and the
+`Required Notice` line. Commercial use, such as selling GoFly or including
+it in a paid product or service, is not permitted without a separate
+licence from the author.
+
+Third-party parts keep their own licences: the Kaiju engine (MIT), the
+aircraft and car models (CC BY 4.0) and the Rural Asphalt Road photograph
+(CC0). See [credits](docs/validation/credits.txt).

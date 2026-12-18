@@ -37,6 +37,9 @@ type game struct {
 	marks                              hudMarks
 	menuSounds                         menuSounds
 	skyMap                             string
+	fullscreen                         bool
+	windowed                           [2]int
+	uiScale                            float32
 	water                              lakeSurface
 	sunTime                            string
 	mist, photoLighting                bool
@@ -128,6 +131,7 @@ func main() {
 	field := flag.String("field", "", "ridge-hd (default), winter, lake, osage, oaxaca, cabo, primavera or photo-<id>")
 	root := flag.String("assets", os.Getenv("GOFLY_RC_ASSETS"), "parent of airfields/ and legacy ZIPs")
 	flag.BoolVar(&g.hd, "hd", false, "open at 1920x1080")
+	flag.BoolVar(&g.fullscreen, "fullscreen", false, "start full screen at the monitor's resolution (F11 toggles)")
 	flag.BoolVar(&g.circuit, "circuit", false, "take off, circle the pilot on Pine Ridge, and land")
 	flag.BoolVar(&g.demo, "demo", false, "scripted five-second flyby")
 	flag.StringVar(&g.content, "content", defaultContent(), "Kaiju runtime content directory")
@@ -238,7 +242,7 @@ func (g *game) WindowGeometry() (int, int, int, int) {
 	if g.hd {
 		return initialGeometry(1920, 1080)
 	}
-	return initialGeometry(1280, 720)
+	return initialGeometry(0, 0)
 }
 func (*game) PluginRegistry() []reflect.Type { return nil }
 func (g *game) ContentDatabase() (assets.Database, error) {
@@ -276,6 +280,9 @@ func (g *game) Launch(h *engine.Host) {
 	}
 	if g.fps > 0 {
 		h.SetFrameRateLimit(g.fps)
+	}
+	if g.fullscreen {
+		g.toggleFullscreen()
 	}
 	light := rendering.NewLight(h.Window.GpuInstance.PrimaryDevice(), h.AssetDatabase(), h.MaterialCache(), rendering.LightTypeDirectional)
 	light.SetDirection(menuSun())
@@ -535,6 +542,7 @@ func (g *game) scene(m aircraft.Model, preview *displayPlane) {
 	if err := g.initMarks(white); err != nil {
 		fmt.Fprintln(os.Stderr, "HUD markers:", err)
 	}
+	g.applyUIScale(max(1, g.uiScale))
 	if g.settingsPanel.panel == nil {
 		g.initSettingsPanel(white)
 	}
@@ -732,6 +740,7 @@ func (g *game) update(dt float64) {
 	}
 	w := g.host.Window
 	kb := &w.Keyboard
+	g.displayInput(kb)
 	if g.splash != nil {
 		g.updateSplash(len(kb.KeyPresses()) > 0 || w.Mouse.Pressed(0))
 		return

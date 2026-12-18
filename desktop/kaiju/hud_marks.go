@@ -138,11 +138,11 @@ func (p viewPoint) visible() bool { return p.ahead && math.Abs(p.right) < 1 && m
 // edge clamps an off-screen point to a rectangle inset by margin pixels,
 // below the HUD panels, and returns its screen position (y down) and the
 // arrow angle, clockwise from up.
-func (p viewPoint) edge(width, height, margin float64) (x, y, angle float64) {
+func (p viewPoint) edge(width, height, margin, clear float64) (x, y, angle float64) {
 	hw, hh := width/2-margin, height/2-margin
 	dx, dy := p.right*width/2, p.up*height/2
 	s := max(math.Abs(dx)/hw, math.Abs(dy)/hh, 1)
-	return width/2 + dx/s, max(hudClear, height/2-dy/s), math.Mod(360+math.Atan2(dx, dy)*180/math.Pi, 360)
+	return width/2 + dx/s, max(clear, height/2-dy/s), math.Mod(360+math.Atan2(dx, dy)*180/math.Pi, 360)
 }
 
 // hudClear keeps the locator below the status and wind panels.
@@ -157,6 +157,23 @@ type hudMarks struct {
 	tagText       *ui.Label
 	windSet, find []*rendering.Texture
 	text, tagLast string
+	scale         float64 // HUD scale, 1 at 96 DPI
+}
+
+// resize scales the wind panel, locator and distance tag.
+func (m *hudMarks) resize(s float32) {
+	m.scale = float64(s)
+	if m.wind == nil {
+		return
+	}
+	m.wind.Base().Layout().Scale(windWidth*s, 76*s)
+	m.windArrow.Base().Layout().Scale(60*s, 60*s)
+	m.windArrow.Base().Layout().SetOffset(8*s, 8*s)
+	m.windText.SetFontSize(18 * s)
+	m.windText.Base().Layout().SetOffset(76*s, 12*s)
+	m.locator.Base().Layout().Scale(locatorSize*s, locatorSize*s)
+	m.tag.Base().Layout().SetPadding(6*s, 2*s, 6*s, 2*s)
+	m.tagText.SetFontSize(15 * s)
 }
 
 func (g *game) initMarks(white *rendering.Texture) error {
@@ -221,8 +238,9 @@ func (m *hudMarks) update(width, height float64, eye, target, up matrix.Vec3, hf
 	if m.wind == nil || width < 1 || height < 1 {
 		return
 	}
+	s := max(1, m.scale)
 	m.wind.Base().Show()
-	m.wind.Base().Layout().SetOffset(float32(width-windWidth-16), 16)
+	m.wind.Base().Layout().SetOffset(float32(width-(windWidth+16)*s), float32(16*s))
 	speed := math.Hypot(wind.X, wind.Y)
 	text := "WIND\nCALM"
 	m.windArrow.Base().SetVisibility(speed > .05)
@@ -246,12 +264,12 @@ func (m *hudMarks) update(width, height float64, eye, target, up matrix.Vec3, hf
 	var x, y, angle float64
 	if p.visible() {
 		// Point down at the distant model from just above it.
-		x, y, angle = width/2*(1+p.right), height/2*(1-p.up)-40, 180
+		x, y, angle = width/2*(1+p.right), height/2*(1-p.up)-40*s, 180
 	} else {
-		x, y, angle = p.edge(width, height, 56)
+		x, y, angle = p.edge(width, height, 56*s, hudClear*s)
 	}
 	m.locator.SetTexture(m.find[arrowStep(angle)])
-	m.locator.Base().Layout().SetOffset(float32(x-locatorSize/2), float32(y-locatorSize/2))
+	m.locator.Base().Layout().SetOffset(float32(x-locatorSize*s/2), float32(y-locatorSize*s/2))
 	m.locator.Base().Show()
 	tag := fmt.Sprintf("%.0f m", distance)
 	if tag != m.tagLast {
@@ -259,10 +277,10 @@ func (m *hudMarks) update(width, height float64, eye, target, up matrix.Vec3, hf
 		m.tagLast = tag
 	}
 	// Keep the distance off the model, and on the screen side of an edge arrow.
-	ty := y - 58
+	ty := y - 58*s
 	if !p.visible() && y < height/2 {
-		ty = y + 32
+		ty = y + 32*s
 	}
-	m.tag.Base().Layout().SetOffset(float32(min(max(x-28, 8), width-80)), float32(ty))
+	m.tag.Base().Layout().SetOffset(float32(min(max(x-28*s, 8*s), width-80*s)), float32(ty))
 	m.tag.Base().Show()
 }

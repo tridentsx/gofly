@@ -17,13 +17,14 @@ type settingsPanel struct {
 	title, paused, keys, resume *ui.Label
 	names, values               []*ui.Label
 	opacity                     float32
+	ui                          float32 // HUD scale from the desktop DPI
 }
 
 // Kaiju root offsets are measured from the upper left of the window.
 // Scale the entire panel including type and padding on small displays.
-func menuBounds(width, height float32, count int) (x, y, w, h, scale float32) {
+func menuBounds(width, height float32, count int, ui float32) (x, y, w, h, scale float32) {
 	baseHeight := float32(firstRow + rowHeight*count + 78)
-	scale = min(1.25, width/1280+.25, height/720+.25, width*.94/menuWidth, height*.94/baseHeight)
+	scale = min(1.25*max(1, ui), width/1280+.25, height/720+.25, width*.94/menuWidth, height*.94/baseHeight)
 	w, h = menuWidth*scale, baseHeight*scale
 	return (width - w) / 2, (height - h) / 2, w, h, scale
 }
@@ -84,7 +85,7 @@ func (p *settingsPanel) draw(width, height float32, names, values []string, sele
 	p.keys.SetText(keys)
 	p.resume.SetText(footer)
 	// The main menu shares this panel with the longer flight settings list.
-	x, y, w, h, s := menuBounds(width, height, len(names))
+	x, y, w, h, s := menuBounds(width, height, len(names), p.ui)
 	root := p.panel.Base().Layout()
 	root.Scale(w, h)
 	root.SetOffset(x, y)

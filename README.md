@@ -51,6 +51,7 @@ picked up speed, pull back gently with **S**.
 | Set up on final approach | P |
 | Flight settings and wind | F1 |
 | Back to the main menu | Esc |
+| Full screen on or off | F11 |
 
 To fly with a transmitter or change keys, select **Controller** in the main
 menu and press **Enter**.

@@ -16,7 +16,7 @@ func TestPreviewBounds(t *testing.T) {
 	for _, size := range [][2]float32{{640, 360}, {800, 600}, {1280, 720}, {1920, 1080}, {2560, 1080}, {3840, 2160}, {900, 900}} {
 		w, h := size[0], size[1]
 		l := previewBounds(w, h)
-		x, _, mw, _, _ := menuBounds(l.menuWidth, h, len(rows))
+		x, _, mw, _, _ := menuBounds(l.menuWidth, h, len(rows), 1)
 		if l.diameter <= 0 || x+mw > l.x-l.diameter/2 || l.x+l.diameter/2 > w || l.x-l.photoWidth/2 < x+mw || l.x+l.photoWidth/2 > w || l.photoY+l.photoWidth/3 > h || l.y-l.diameter/3 < 0 || l.y+l.diameter/3 > l.photoY {
 			t.Fatal(size, l)
 		}
@@ -91,7 +91,7 @@ func TestShowroomFraming(t *testing.T) {
 				for j := 0; j < len(skin.verts); j += 17 {
 					pos := tr.TransformPoint(skin.verts[j].Position)
 					screen, ok := matrix.Mat4ToScreenSpace(pos, g.camera.View(), g.camera.Projection(), matrix.Vec4{0, 0, w, h})
-					x, _, mw, _, _ := menuBounds(l.menuWidth, l.menuHeight, len(rows))
+					x, _, mw, _, _ := menuBounds(l.menuWidth, l.menuHeight, len(rows), 1)
 					left, top := x+mw, float32(0)
 					if l.menuHeight < h {
 						left, top = 0, l.menuHeight

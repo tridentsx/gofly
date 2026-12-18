@@ -4,11 +4,13 @@
 
 ## Startup screen
 
-Menu launches show the blue-sky GoFly artwork and play the 15-second
+Menu launches show the blue-sky GoFly artwork and play the 4-second
 stereo intro once. Press any key or click to skip to the menu. Use
 `-splash=false` to bypass it or `-mute` for a short silent intro and
 muted engine. Direct flights bypass the intro. Both files are embedded
-from `desktop/kaiju/startup` at build time.
+from `desktop/kaiju/startup` at build time. The menus click softly when
+you move between rows (Up / Down) and when you change or choose a value
+(Left / Right / Enter); `-mute` silences them too.
 
 ## Main menu
 
@@ -21,8 +23,8 @@ preselects the PT-60 and Osage for an automatic flight.
 
 Use **Up / Down** to move between Aircraft, Airfield and Start.
 Use **Left / Right** to change the selected option. Press **Enter** to
-load the flight or **Esc** to quit. Relaunch to choose another combination.
-**F1** remains the in-flight settings menu.
+load the flight or **Esc** to quit. In flight, **Esc** returns to this menu
+to pick another combination. **F1** remains the in-flight settings menu.
 
 | Aircraft | Flag | Characteristics |
 |---|---|---|
@@ -134,6 +136,25 @@ Behind the pilot stand, both fields have a steel hangar facing the strip
 or the water, a parking lot with cars, picnic tables and service benches.
 The hangar and cars are solid, like the Pine Ridge clubhouse. On sloping
 ground they stand on level pads.
+
+The cars are ten models from Comrade1280's
+[Generic passenger car pack](validation/credits.txt) (CC BY 4.0): hatchback,
+sedan, wagon, SUV, compact, pickup, minivan, off-road, coupe and sports car.
+Frost Valley's lot holds the four-wheel drives, with snow settled on their
+roofs and bonnets. The lots are surfaced like the Pine Ridge runway: the
+same road photograph and aggregate grain with a normal map, painted bays,
+polished wheel paths, oil drips, aisle tyre tracks and sealed cracks. In
+winter, ploughed snow banks the edges over wet slush and salt stains.
+
+To rebuild the embedded cars from the download, run
+`python3 tools/bake_cars.py "$GOFLY_RC_ASSETS/generic_passenger_car_pack.zip"`
+with Python 3, NumPy and Pillow. It checks the archive hash first.
+
+![Snow-covered cars in the ploughed Frost Valley lot](frost-valley-parking.jpg)
+
+![Frost Valley hangar, parking, service benches and picnic tables](frost-valley-facilities.jpg)
+
+![Cedar Lake lakeside hangar, picnic area and parking](cedar-lake-facilities.jpg)
 
 ### Frame captures
 
@@ -556,8 +577,12 @@ Try a light easterly crosswind in the automatic PT-60 circuit.
 Press **F1** to pause and open settings. Up and Down select a row.
 Left and Right change its value immediately. Close with F1 or Escape.
 For manual flight, lower the throttle before pressing Space to resume.
-The same menu controls smoke, sound, automatic zoom and frame cap.
-Changes apply to this session. Aircraft and scenery remain launch options.
+The wind rows are Weather (a preset or random), Wind from, Speed, Gusts,
+Turbulence and Direction swing. The same menu controls smoke, sound,
+automatic zoom and frame cap.
+Wind changes carry over to the next flight started from the main menu.
+The other settings apply to this session. Aircraft and scenery remain
+launch options.
 
 | Preset | Mean speed | Gust amplitude | Turbulence per axis | Direction swing |
 |---|---:|---:|---:|---:|
@@ -583,6 +608,8 @@ orange and white windsock beyond the runway points downwind as well.
 When the aircraft is more than 100 m away, an orange marker above it
 shows its distance. If it leaves the view, an orange arrow on the screen
 edge points the way to turn, with the distance beside it.
+
+![Wind panel and the edge locator pointing to the aircraft](hud-wind-locator.jpg)
 Press Z for a wider view during a pass. Smoke and impact dust drift in
 the same air. The mast is a visual marker without collision geometry.
 
@@ -772,24 +799,31 @@ It resumes once the fixed pilot view settles. The HUD shows the TAA
 request. Actual execution depends on the device and render attachments.
 Rewind and restart clear the accumulated image history.
 
-### Optional local photographs
+### Road photograph and sky lighting
 
-The development machine already has the generated inputs in the ignored
-`bin/` directory. To recreate them from the matching local download on
-Linux or WSL, use Python with NumPy and the FreeImage 3 shared library.
-From the repository root run the following with your own assets path.
+The asphalt, taxiway, parking lots and turf use photographic detail from
+[Rural Asphalt Road](https://polyhaven.com/a/rural_asphalt_road) by
+Alexander Scholten, a CC0 HDRI from Poly Haven. The road and verge tiles
+and a 1K version of the HDR sky (1.5 MB), which lights and reflects the HD
+fields, are embedded in GoFly (`desktop/kaiju/surface`), so every build has
+them. To compare skies, `-sky-map bin/ridge-sky.hdr` loads the full 4K map
+and `-sky-map off` uses procedural sky lighting.
+
+To recreate everything from the matching download on Linux or WSL, use
+Python with NumPy and the FreeImage 3 shared library. From the repository
+root run the following with your own assets path.
 
 ```sh
 python3 tools/ridge_assets.py "$GOFLY_RC_ASSETS"
 ```
 
-The converter verifies the SHA-256 of `rural_asphalt_road_4k.exr`,
-preserves HDR values in `bin/ridge-sky.hdr` and extracts road and verge
-detail into `bin/ridge-road.rgb` and `bin/ridge-grass.rgb`. These are
-local assets only. Without them, procedural detail and sky lighting remain
-available. The terminal reports whether Kaiju loaded the HDR map. If
-Kaiju cannot initialise the HD material or lighting profile the simulator
-reports the reason and uses the standard field.
+The converter verifies the SHA-256 of `rural_asphalt_road_4k.exr`, writes
+the full sky to `bin/ridge-sky.hdr` and the road and verge detail to
+`bin/ridge-road.rgb` and `bin/ridge-grass.rgb`, and refreshes the embedded
+1K sky and tiles. Local road and verge tiles in `bin/` take precedence.
+The terminal reports whether Kaiju loaded the HDR map. If Kaiju cannot
+initialise the HD material or lighting profile the simulator reports the
+reason and uses the standard field.
 
 ### Comparing the two fields
 

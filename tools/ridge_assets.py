@@ -1,5 +1,7 @@
-"""Prepare optional local Pine Ridge HD lighting and texture inputs (Linux/WSL)."""
+"""Prepare Pine Ridge HD lighting and surface inputs from Poly Haven's CC0
+Rural Asphalt Road HDRI by Alexander Scholten (Linux/WSL)."""
 import ctypes as c
+import gzip
 import hashlib
 import os
 import sys
@@ -26,6 +28,7 @@ pitch = api("GetPitch", c.c_uint, ptr)
 kind = api("GetImageType", c.c_int, ptr)
 save = api("Save", c.c_int, c.c_int, ptr, c.c_char_p, c.c_int)
 convert = api("ConvertToRGBF", ptr, ptr)
+rescale = api("Rescale", ptr, ptr, c.c_int, c.c_int, c.c_int)
 
 
 def read(path):
@@ -55,6 +58,14 @@ def bake(root):
     try:
         if not save(26, data, b"bin/ridge-sky.hdr", 0):
             raise ValueError("could not encode Radiance HDR")
+        # The build embeds a 1K Lanczos copy (desktop/kaiju/ridge_hd.go).
+        small = rescale(data, 1024, 512, 5)
+        try:
+            if not small or not save(26, small, b"desktop/kaiju/surface/sky.hdr", 0):
+                raise ValueError("could not encode the 1K sky")
+        finally:
+            if small:
+                unload(small)
         env = rgb(data)
         y, x = np.mgrid[-384:384, -384:384]
         u = ((np.arctan2(y, x)/(2*np.pi)+.5)*4096).astype(int)%4096
@@ -66,6 +77,8 @@ def bake(root):
             normalized = sample / np.maximum(.0001,np.median(sample,axis=(0,1)))
             tile = np.clip(normalized*128,20,235).astype(np.uint8)
             tile.tofile(f"bin/ridge-{key}.rgb")
+            # The build embeds these copies (desktop/kaiju/ridge_surface.go).
+            Path(f"desktop/kaiju/surface/{key}.rgb.gz").write_bytes(gzip.compress(tile.tobytes(), 9, mtime=0))
     finally:
         unload(data)
 

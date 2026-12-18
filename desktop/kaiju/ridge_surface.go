@@ -1,6 +1,9 @@
 package main
 
 import (
+	"compress/gzip"
+	"embed"
+	"io"
 	"math"
 	"math/rand/v2"
 	"os"
@@ -15,8 +18,27 @@ type surfaceMaps struct {
 	color, normal, orm []byte
 }
 
+// Road and verge detail from Alexander Scholten's Rural Asphalt Road HDRI
+// (Poly Haven, CC0), cut out by tools/ridge_assets.py. A freshly generated
+// local copy beside the resources takes precedence over the embedded one.
+//
+//go:embed surface/road.rgb.gz surface/grass.rgb.gz
+var surfaceTiles embed.FS
+
 func readTile(name string, size int) []byte {
-	data, err := os.ReadFile(hdFile(name + ".rgb"))
+	if data, err := os.ReadFile(hdFile(name + ".rgb")); err == nil && len(data) == 3*size*size {
+		return data
+	}
+	f, err := surfaceTiles.Open("surface/" + name + ".rgb.gz")
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	r, err := gzip.NewReader(f)
+	if err != nil {
+		return nil
+	}
+	data, err := io.ReadAll(r)
 	if err != nil || len(data) != 3*size*size {
 		return nil
 	}

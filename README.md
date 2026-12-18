@@ -1,11 +1,23 @@
 # GoFly
 
-![RC aircraft flying over Pine Ridge HD in GoFly](desktop/kaiju/previews/ridge-hd.jpg)
+![A Piper Cub floatplane over the Cedar Lake mountains in GoFly](docs/cedar-lake-hero.jpg)
 
 GoFly is an offline radio-controlled flight simulator written in Go with the
 Kaiju engine. Practise circuits from a pilot’s position on the ground, land
 a floatplane on Cedar Lake, or try the packed snow at Frost Valley. Rewind the last
 few seconds to try a tricky approach again.
+
+- **Three 3D airfields** with fractal mountain ranges, valley haze, and a
+  hangar, parking and picnic area at each club.
+- **Real wind** that gusts and slowly changes direction, from calm to
+  challenging, or random conditions for every flight. A windsock and a
+  HUD wind arrow show where it blows.
+- **Your own transmitter** in USB joystick mode on Windows, Linux and macOS,
+  with trim, dual rates, expo and mixes. No drivers or extra libraries.
+  Keyboard keys can be rebound.
+- **Practice aids**: rewind, half speed, runway and approach starts, an
+  automatic circuit to watch, and an orange locator when the model is
+  far away or out of view.
 
 The flight models are experimental. The [desktop guide](docs/desktop.md)
 covers aircraft, fields, weather and USB transmitter calibration.
@@ -23,7 +35,7 @@ beside the launcher. You need a Vulkan-capable graphics driver.
 | Linux x64 with X11 | `linux_amd64.tar.gz` | Run `./bin/gofly` |
 | Apple Silicon with MoltenVK | `darwin_arm64.zip` | Run `./GoFly.command` (unsigned test build) |
 
-Skip the intro with any key. Choose **Trainer** and **Pine Ridge** with
+Skip the intro with any key. Choose **Trainer** and **Pine Ridge HD** with
 the arrow keys, then press **Enter**. Press **G** to set up on the runway,
 **Space** to resume, and hold **E** to add power. Once the trainer has
 picked up speed, pull back gently with **S**.
@@ -37,7 +49,11 @@ picked up speed, pull back gently with **S**.
 | Pause / resume | Space |
 | Rewind five seconds / one second | B / N |
 | Set up on final approach | P |
-| Flight settings | F1 |
+| Flight settings and wind | F1 |
+| Back to the main menu | Esc |
+
+To fly with a transmitter or change keys, select **Controller** in the main
+menu and press **Enter**.
 
 ## Fly your own airfield
 
@@ -91,7 +107,8 @@ Run `./desktop/run-kaiju.sh -hd -menu -aa -fps 60` to
 Use the arrow keys to select options and Enter to start.
 
 Press **F1** in Kaiju for [wind and flight settings](docs/desktop.md#wind-and-flight-settings).
-Try `-weather light -wind-from 90` for a crosswind from the right.
+Try `-weather light -wind-from 90` for a crosswind from the right, or
+`-weather random` for new conditions on every flight.
 
 In Kaiju, press **X** to toggle the smoke trail and **M** for engine sound.
 See [engine sound and smoke](docs/desktop.md#engine-sound-and-smoke).
@@ -100,8 +117,10 @@ Press **V** in Kaiju for a closer look at the moving controls. See
 [aircraft detail and edge smoothing](docs/desktop.md#aircraft-detail-and-edge-smoothing) for the optional `-aa` preview.
 
 WSL now launches the native Windows client for flight. Use `-linux` first
-to override this. For a transmitter, start with `./desktop/run-kaiju.sh -list-usb`
-and follow the [Windows setup guide](docs/desktop.md#windows-transmitter-setup).
+to override this. For a transmitter, plug it in as a USB joystick and pick it
+in the [controller menu](docs/desktop.md#controller-menu). On Windows,
+`./desktop/run-kaiju.sh -list-usb` lists what GoFly sees; see the
+[Windows setup guide](docs/desktop.md#windows-transmitter-setup).
 
 For [panorama practice](docs/desktop.md#panorama-practice-in-kaiju) with local rc-assets, run
 `./desktop/run-kaiju.sh -hd -field osage -pt60 -circuit`. Omit `-circuit` to fly.

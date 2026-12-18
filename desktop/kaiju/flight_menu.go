@@ -181,6 +181,9 @@ func (m *flightMenu) prepare(g *game) error {
 		}
 	}
 	flight.Weather = m.weather
+	if g.randomWind {
+		flight.Weather = randomWeather(newSeed())
+	}
 	g.sunTime = sunTimes[m.sun]
 	g.circuit = m.value(2) == "Circuit"
 	g.runwayStart = (g.start != nil || gear.Site == field.Lake) && m.value(2) == "Runway"

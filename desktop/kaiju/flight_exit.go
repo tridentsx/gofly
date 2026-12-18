@@ -66,6 +66,7 @@ func (g *game) endFlight() {
 	g.menu.open = false
 	if g.hud != nil {
 		g.hud.Base().Hide()
+		g.marks.hide()
 	}
 	if g.taaView != nil {
 		g.taaView.SetTemporalAA(false)
@@ -81,6 +82,10 @@ func (g *game) endFlight() {
 	g.gate = input.Gate{}
 	// The menu has no demo or control-check start; its flights are normal.
 	g.demo, g.checkControls = false, false
+	// Keep the F1 weather for the next flight from the menu.
+	if g.home != nil {
+		g.home.weather = g.flight.Weather
+	}
 	g.start = g.home
 	g.start.lastWidth = 0 // redraw the showroom and backdrop
 	g.beginMenu()

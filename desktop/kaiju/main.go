@@ -33,6 +33,8 @@ type game struct {
 	splash                             *startupScreen
 	showSplash                         bool
 	explicitWeather, showMenuRequested bool
+	randomWind                         bool // roll new wind for every flight
+	marks                              hudMarks
 	water                              lakeSurface
 	sunTime                            string
 	mist, photoLighting                bool
@@ -142,6 +144,7 @@ func main() {
 		}
 	}
 	conditions, weatherErr := weather.weather()
+	g.randomWind = weather.random()
 	if weatherErr != nil {
 		fmt.Fprintln(os.Stderr, weatherErr)
 		os.Exit(2)
@@ -183,7 +186,7 @@ func main() {
 	explicitCraft := *pt60
 	flag.Visit(func(f *flag.Flag) {
 		switch f.Name {
-		case "weather", "wind", "wind-from", "gust", "turbulence":
+		case "weather", "wind", "wind-from", "gust", "turbulence", "veer":
 			g.explicitWeather = true
 		case "aircraft":
 			explicitCraft = true
@@ -526,6 +529,9 @@ func (g *game) scene(m aircraft.Model, preview *displayPlane) {
 	g.label.SetColor(matrix.ColorWhite())
 	panel.AddChild(g.label.Base())
 	g.hud = panel
+	if err := g.initMarks(white); err != nil {
+		fmt.Fprintln(os.Stderr, "HUD markers:", err)
+	}
 	if g.settingsPanel.panel == nil {
 		g.initSettingsPanel(white)
 	}
@@ -631,6 +637,11 @@ func (g *game) draw(dt float64) {
 	}
 	g.hud.Base().SetVisibility(!g.menu.open)
 	g.settingsPanel.panel.Base().SetVisibility(g.menu.open)
+	if g.menu.open || g.previewRadio() || g.checkControls {
+		g.marks.hide()
+	} else {
+		g.marks.update(float64(w.Width()), float64(w.Height()), cameraEye, cameraTarget, up, hfov, world(s.Position), wind)
+	}
 	if g.menu.open {
 		g.drawSettings(float32(w.Width()), float32(w.Height()))
 		return
@@ -708,12 +719,7 @@ func (g *game) draw(dt float64) {
 		status += " / " + g.field.name
 	}
 	airspeed := s.Velocity.Add(wind.Scale(-1)).Length()
-	bearing := math.Mod(360+math.Atan2(-wind.Y, -wind.X)*180/math.Pi, 360)
-	windLabel := "CALM"
-	if speed := math.Hypot(wind.X, wind.Y); speed > .01 {
-		windLabel = fmt.Sprintf("FROM %03.0f deg   %.1f m/s", bearing, speed)
-	}
-	g.label.SetText(fmt.Sprintf("GOFLY   %s     AIR %.1f   GND %.1f m/s    %.1f m    %.0f%%   %.0f RPM\nWIND   %s     %s HFOV %.1f deg     F1 Settings", status, airspeed, s.Velocity.Length(), -s.Position.Z, g.throttle*100, g.rpm, windLabel, zoom, hfov))
+	g.label.SetText(fmt.Sprintf("GOFLY   %s     AIR %.1f   GND %.1f m/s    %.1f m    %.0f%%   %.0f RPM\n%s HFOV %.1f deg     F1 Settings", status, airspeed, s.Velocity.Length(), -s.Position.Z, g.throttle*100, g.rpm, zoom, hfov))
 }
 
 func (g *game) update(dt float64) {

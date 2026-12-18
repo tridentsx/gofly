@@ -57,9 +57,16 @@ type game struct {
 	field                              panorama
 	hd                                 bool
 	craft                              string
-	start                              *flightMenu
+	start, home                        *flightMenu // home is where Escape returns
+	menuScene                          menuScene
+	shot                               frameShot
 	runwayStart                        bool
 	radio                              *receiver
+	config, usb                        string
+	controller                         controllerInfo
+	tuning                             input.Tuning
+	keys                               keyMap
+	controllerPanel                    settingsPanel
 	sticks                             input.Command
 	signal                             bool
 	host                               *engine.Host
@@ -98,7 +105,7 @@ func main() {
 	flag.BoolVar(&g.checkControls, "check-controls", false, "parked full-travel control demonstration")
 	flag.BoolVar(&g.rear, "rear", false, "aircraft-relative view with control angles")
 	flag.BoolVar(&g.taa, "taa", false, "request native temporal AA for HD field fixed pilot view (use -fixed-fov without -aa)")
-	flag.BoolVar(&g.packedGround, "packed-ground", true, "pack Ridge HD roughness into diffuse alpha with -aa or -clouds")
+	flag.BoolVar(&g.packedGround, "packed-ground", true, "use detailed opaque terrain and packed roughness")
 	flag.BoolVar(&g.clouds, "clouds", false, "add broken cloud cover to HD fields")
 	flag.BoolVar(&g.aa, "aa", false, "experimental scene edge smoothing")
 	fixed := flag.Bool("fixed-fov", false, "start with fixed 45 degree horizontal view")
@@ -110,18 +117,23 @@ func main() {
 	flag.BoolVar(&g.mist, "mist", false, "add distance mist to HD fields")
 	flag.StringVar(&g.sunTime, "sun", "noon", "HD fields: morning, noon or evening")
 	pano := flag.String("pano", "", "direct flight with a stitched full-sphere 2:1 JPEG")
-	field := flag.String("field", "", "photo-<id>, winter, lake, alpine, ridge-hd, ridge, osage, oaxaca, cabo, primavera, valley, mountain or sedona")
+	flag.StringVar(&g.shot.path, "shot", "", "save the flight frame at -shot-at seconds to this PNG and quit")
+	flag.Float64Var(&g.shot.at, "shot-at", 6, "simulated seconds into the flight for -shot")
+	flag.Func("shot-view", "camera for -shot as east,up,south,east,up,south: eye then target in metres", g.shot.setView)
+	field := flag.String("field", "", "ridge-hd (default), winter, lake, osage, oaxaca, cabo, primavera or photo-<id>")
 	root := flag.String("assets", os.Getenv("GOFLY_RC_ASSETS"), "parent of airfields/ and legacy ZIPs")
 	flag.BoolVar(&g.hd, "hd", false, "open at 1920x1080")
 	flag.BoolVar(&g.circuit, "circuit", false, "take off, circle the pilot on Pine Ridge, and land")
 	flag.BoolVar(&g.demo, "demo", false, "scripted five-second flyby")
 	flag.StringVar(&g.content, "content", defaultContent(), "Kaiju runtime content directory")
-	usb := flag.Int("usb", -1, "Windows joystick index")
-	monitor := flag.Bool("monitor", false, "check calibrated Windows joystick commands in the terminal")
-	list := flag.Bool("list-usb", false, "list native Windows joysticks")
+	usb := flag.Int("usb", -1, "fly with joystick INDEX from -list-usb (or pick Controller in the menu)")
+	monitor := flag.Bool("monitor", false, "check calibrated joystick commands in the terminal")
+	list := flag.Bool("list-usb", false, "list joysticks (Windows WinMM, Linux /dev/input/js*)")
 	calibrate := flag.Bool("calibrate", false, "calibrate -usb device in the terminal and exit")
-	useRadio := flag.Bool("radio", false, "read calibrated SDL commands from stdin")
 	engine.LoadLaunchParams()
+	g.config = configDir()
+	g.tuning = input.DefaultTuning()
+	g.keys = defaultKeys()
 	if *pipeline {
 		g.stats = true
 		g.timings.profile = true
@@ -135,7 +147,7 @@ func main() {
 		os.Exit(2)
 	}
 	if g.checkControls {
-		if g.demo || g.circuit || *usb != -1 || *useRadio || *monitor || *list || *calibrate {
+		if g.demo || g.circuit || *usb != -1 || *monitor || *list || *calibrate {
 			fmt.Fprintln(os.Stderr, "run -check-controls separately from flight or transmitter modes")
 			os.Exit(2)
 		}
@@ -146,7 +158,7 @@ func main() {
 		os.Exit(2)
 	}
 	if *list || *monitor || *calibrate || *usb != -1 {
-		if (*monitor && (*list || *calibrate)) || *useRadio || g.demo || g.circuit || (*list && (*calibrate || *usb != -1)) || (!*list && *usb < 0) {
+		if (*monitor && (*list || *calibrate)) || g.demo || g.circuit || (*list && (*calibrate || *usb != -1)) || (!*list && *usb < 0) {
 			fmt.Fprintln(os.Stderr, "use -list-usb alone, or -usb INDEX with optional -calibrate or -monitor")
 			os.Exit(2)
 		}
@@ -166,7 +178,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "use -pano without -menu or -field")
 		os.Exit(2)
 	}
-	direct := *pano != "" || g.checkControls || g.demo || g.circuit || g.radio != nil || *useRadio || *pt60 || *field != ""
+	direct := *pano != "" || g.checkControls || g.demo || g.circuit || *usb != -1 || *pt60 || *field != ""
 	g.showMenuRequested = *showMenu
 	explicitCraft := *pt60
 	flag.Visit(func(f *flag.Flag) {
@@ -180,27 +192,16 @@ func main() {
 			direct = true
 		}
 	})
-	if !explicitCraft && *field == "alpine" {
-		*craft = "meadow"
-	}
 	if !explicitCraft && *field == "lake" {
 		*craft = "cub"
 	}
-	if g.circuit && (*useRadio || g.demo) {
+	if g.circuit && g.demo {
 		fmt.Fprintln(os.Stderr, "choose one flight mode")
 		os.Exit(2)
 	}
-	if *useRadio {
-		if g.demo {
-			fmt.Fprintln(os.Stderr, "choose either -demo or -radio")
-			os.Exit(2)
-		}
-		g.radio = &receiver{}
-		g.gate.Paused = true
-		go g.radio.read(os.Stdin)
-	}
 	menu, err := newFlightMenu(*root, *craft, *field, gear, conditions, &g)
 	if err == nil {
+		g.home = menu
 		if *showMenu || !direct {
 			g.start = menu
 		} else {
@@ -245,13 +246,14 @@ func (g *game) ContentDatabase() (assets.Database, error) {
 			g.aa, g.clouds = false, false
 		}
 	}
-	if g.packedGround && (g.aa || g.clouds) {
+	if err := loadFragment(db, "lake", "ocean.shader"); err != nil {
+		fmt.Fprintln(os.Stderr, "Using stock ocean lighting:", err)
+	}
+	if g.packedGround {
 		if err := loadFragment(db, "ground", "pbr_opaque.shader"); err != nil {
 			fmt.Fprintln(os.Stderr, "Using stock ground shader:", err)
 			g.packedGround = false
 		}
-	} else {
-		g.packedGround = false
 	}
 	return db, nil
 }
@@ -263,13 +265,14 @@ func (g *game) Launch(h *engine.Host) {
 		gpu := h.Window.GpuInstance.PrimaryDevice()
 		gpu.SetGPUTimingEnabled(true)
 		g.timings.gpu = gpu
+		g.timings.flight = g.flightReport
 		fmt.Fprintf(os.Stderr, "Vulkan GPU: %s | %dx%d | update cap %d (0 = off)\n", gpu.PhysicalDevice.Properties.DeviceName, h.Window.Width(), h.Window.Height(), g.fps)
 	}
 	if g.fps > 0 {
 		h.SetFrameRateLimit(g.fps)
 	}
 	light := rendering.NewLight(h.Window.GpuInstance.PrimaryDevice(), h.AssetDatabase(), h.MaterialCache(), rendering.LightTypeDirectional)
-	light.SetDirection(matrix.NewVec3(.15, -1, -.32).Normal())
+	light.SetDirection(menuSun())
 	sun := engine.NewEntity(h.WorkGroup())
 	g.sunlight = &h.Lighting().Lights.Add(&sun.Transform, light).Light
 	g.ui.Init(h)
@@ -294,13 +297,17 @@ func (g *game) Launch(h *engine.Host) {
 func (g *game) beginMenu() {
 	g.settingsPanel.panel.Base().Show()
 	g.host.SetSwapChainClearColor(matrix.NewColor(.105, .18, .25, 1))
-	g.start.preview = newShowroom()
+	if g.start.preview == nil {
+		g.start.preview = newShowroom()
+	}
 	g.start.draw(g)
 }
 func (g *game) beginFlight() {
 	h := g.host
 	g.throttle = g.flight.Now.Servo.Throttle
 	h.SetSwapChainClearColor(matrix.NewColor(.4, .72, .96, 1))
+	g.saveMenuScene()
+	sceneDraws = nil // showroom previews stay with the menu
 	g.scene(g.flight.Aircraft(), nil)
 	if g.plane == nil {
 		return
@@ -330,14 +337,9 @@ func (g *game) scene(m aircraft.Model, preview *displayPlane) {
 	if preview == nil && isHDField(g.field.name) {
 		hd, err = g.prepareHD()
 		if err != nil {
-			if field.IsSite(g.field.name) {
-				fmt.Fprintln(os.Stderr, "3D field requires Kaiju PBR lighting", err)
-				h.Close()
-				return
-			}
-			fmt.Fprintln(os.Stderr, "Pine Ridge HD unavailable, using Pine Ridge 3D:", err)
-			hd = nil
-			g.field.name = "ridge"
+			fmt.Fprintln(os.Stderr, "3D field requires Kaiju PBR lighting", err)
+			h.Close()
+			return
 		}
 	}
 	mesh := rendering.NewMeshCube(h.MeshCache())
@@ -360,7 +362,7 @@ func (g *game) scene(m aircraft.Model, preview *displayPlane) {
 		if preview != nil {
 			preview.parts = append(preview.parts, data)
 		}
-		h.Drawings.AddDrawing(rendering.Drawing{
+		addDrawing(h, rendering.Drawing{
 			Mesh: mesh, Transform: &e.Transform, ShaderData: data, ViewCuller: &h.Cameras.Primary,
 			Material: material.CreateInstance([]*rendering.Texture{white}),
 		})
@@ -380,17 +382,11 @@ func (g *game) scene(m aircraft.Model, preview *displayPlane) {
 			} else {
 				g.drawRidgeHD(hd)
 			}
-		} else if g.field.name == "ridge" {
-			if err := drawRidge(h, material, white); err != nil {
-				panic(err)
-			}
-		} else if g.field.name != "" {
+		} else {
 			if err := g.field.draw(h); err != nil {
 				panic(err)
 			}
 			g.field.faces = [6][]byte{}
-		} else {
-			box(nil, v(0, -.12, 0), v(2000, .2, 2000), matrix.NewColor(.25, .53, .14, 1))
 		}
 		if hd == nil && (g.field.sphere == nil || g.field.sphere.Overlay) {
 			if err := drawRunway(h, material); err != nil {
@@ -476,7 +472,7 @@ func (g *game) scene(m aircraft.Model, preview *displayPlane) {
 	drawProp := func(key string, model *skin) *shader_data_registry.ShaderDataUnlit {
 		data := shader_data_registry.Create("unlit_transparent").(*shader_data_registry.ShaderDataUnlit)
 		data.UVs = matrix.Vec4{0, 0, 1, 1}
-		h.Drawings.AddDrawing(rendering.Drawing{Mesh: h.MeshCache().Mesh(key+m.Source, model.verts, model.indices), Transform: &parts.rotor.Transform, ShaderData: data, ViewCuller: &h.Cameras.Primary, Material: transparent.CreateInstance([]*rendering.Texture{white})})
+		addDrawing(h, rendering.Drawing{Mesh: h.MeshCache().Mesh(key+m.Source, model.verts, model.indices), Transform: &parts.rotor.Transform, ShaderData: data, ViewCuller: &h.Cameras.Primary, Material: transparent.CreateInstance([]*rendering.Texture{white})})
 		return data
 	}
 	parts.blades = drawProp("blades-", &blades)
@@ -513,6 +509,10 @@ func (g *game) scene(m aircraft.Model, preview *displayPlane) {
 		parts.disc.Deactivate()
 		preview.parts = append(preview.parts, parts.blades)
 		preview.root = g.plane
+		return
+	}
+	if g.hud != nil {
+		g.hud.Base().Show()
 		return
 	}
 	panel := g.ui.Add().ToPanel()
@@ -564,9 +564,6 @@ func (g *game) draw(dt float64) {
 	p := s.Position
 	shadow := p.Add(sim.Vec{X: .32, Y: .15, Z: 1}.Scale(-p.Z))
 	shadow.Z = -.02
-	if g.field.name == "ridge" {
-		shadow.Z -= field.Height(shadow.Y, -shadow.X)
-	}
 	g.shadow.Transform.SetPosition(world(shadow))
 	eye := sim.Vec{Z: -1.65}
 	if g.field.sphere != nil {
@@ -601,6 +598,9 @@ func (g *game) draw(dt float64) {
 	if v := verticalFOV(hfov, aspect); v != g.lastVFOV {
 		g.camera.SetFOV(v)
 		g.lastVFOV = v
+	}
+	if g.shot.view != nil {
+		cameraEye, cameraTarget, up = g.shot.view[0], g.shot.view[1], matrix.Vec3Up()
 	}
 	g.camera.SetPositionAndLookAtWithUp(cameraEye, cameraTarget, up)
 	if g.taaView != nil {
@@ -642,7 +642,7 @@ func (g *game) draw(dt float64) {
 	if g.demo {
 		status = "DEMO"
 	}
-	if g.radio != nil {
+	if g.manualRadio() {
 		status = "USB"
 	}
 	if g.flight.Lag {
@@ -654,9 +654,9 @@ func (g *game) draw(dt float64) {
 			status = "LOWER POWER / Q"
 		}
 	}
-	if g.radio != nil && !g.signal {
+	if g.manualRadio() && !g.signal {
 		status = "USB / NO INPUT"
-	} else if g.radio != nil && g.gate.Paused && g.throttle > .05 {
+	} else if g.manualRadio() && g.gate.Paused && g.throttle > .05 {
 		status = "LOWER THROTTLE"
 	}
 	if g.flight.Now.Crashed {
@@ -707,11 +707,6 @@ func (g *game) draw(dt float64) {
 	if g.field.name != "" {
 		status += " / " + g.field.name
 	}
-	if g.field.name == field.Alpine {
-		lift := sim.RidgeLift(s.Position, wind)
-		wind.Z -= lift
-		status += fmt.Sprintf(" / LIFT %.1f m/s", lift)
-	}
 	airspeed := s.Velocity.Add(wind.Scale(-1)).Length()
 	bearing := math.Mod(360+math.Atan2(-wind.Y, -wind.X)*180/math.Pi, 360)
 	windLabel := "CALM"
@@ -722,6 +717,7 @@ func (g *game) draw(dt float64) {
 }
 
 func (g *game) update(dt float64) {
+	g.shot.poll(g)
 	if g.stats {
 		g.timings.record(time.Now(), os.Stderr)
 	}
@@ -744,7 +740,11 @@ func (g *game) update(dt float64) {
 		return
 	}
 	if kb.KeyDown(hid.KeyboardKeyEscape) {
-		g.host.Close()
+		if g.home == nil {
+			g.host.Close()
+		} else {
+			g.endFlight()
+		}
 		return
 	}
 	if g.checkControls {
@@ -838,41 +838,30 @@ func (g *game) update(dt float64) {
 		g.gate.Paused = true
 	}
 	ready := w.IsFocused() && !g.flight.Now.Crashed
-	axis := func(neg, pos hid.KeyboardKey) float64 {
-		var v float64
-		if kb.KeyHeld(neg) {
-			v--
-		}
-		if kb.KeyHeld(pos) {
-			v++
-		}
-		return v
-	}
 	var src pilot.Source
 	check := 0.
-	if g.radio != nil {
-		var u input.Command
-		u, g.signal = g.radio.poll(time.Now())
-		ready = ready && g.signal
-		g.sticks = u
-		g.throttle = u.Throttle
-		check = g.throttle
-		src = pilot.Live{Value: u, Trim: g.flight.Level.Command.Pitch}
-	} else if g.circuit {
+	if g.circuit {
 		src = g.circuitSource()
 		g.throttle = src.Command(g.flight.Now.Tick).Throttle
 	} else if g.demo {
 		script := pilot.Script{Trim: g.flight.Level.Command}
 		src = script
 		g.throttle = script.Command(g.flight.Now.Tick).Throttle
+	} else if g.radio != nil {
+		var u input.Command
+		u, g.signal = g.radio.poll(time.Now())
+		ready = ready && g.signal
+		u = g.tuning.Apply(u)
+		g.sticks = u
+		g.throttle = u.Throttle
+		check = g.throttle
+		src = pilot.Live{Value: u, Trim: g.flight.Level.Command.Pitch}
 	} else {
 		if ready {
-			g.throttle = min(1., max(0., g.throttle+axis(hid.KeyboardKeyQ, hid.KeyboardKeyE)*min(.05, dt)*.6))
+			g.throttle = min(1., max(0., g.throttle+g.keys.throttleStep(kb)*min(.05, dt)*.6))
 		}
 		check = g.throttle
-		src = pilot.Live{Trim: g.flight.Level.Command.Pitch, Value: input.Command{
-			Roll: .4 * axis(hid.KeyboardKeyA, hid.KeyboardKeyD), Pitch: .4 * axis(hid.KeyboardKeyW, hid.KeyboardKeyS),
-			Yaw: .45 * axis(hid.KeyboardKeyJ, hid.KeyboardKeyL), Throttle: g.throttle}}
+		src = pilot.Live{Trim: g.flight.Level.Command.Pitch, Value: g.tuning.Apply(g.keys.command(kb, g.throttle))}
 	}
 	if g.gate.Allow(ready, resume, check) {
 		if resume {
@@ -916,8 +905,8 @@ func (g *game) positionGear(s sim.State) {
 	}
 }
 
-// The Ridge fields have a complete 3D backdrop around the pilot.
-func (g *game) ridgeTour() bool { return g.field.name == "ridge" || g.field.name == "ridge-hd" }
+// Pine Ridge HD has a complete 3D backdrop around the pilot.
+func (g *game) ridgeTour() bool { return g.field.name == "ridge-hd" }
 
 func (g *game) circuitSource() pilot.Source {
 	if g.ridgeTour() {

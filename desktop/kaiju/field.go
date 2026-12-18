@@ -26,9 +26,6 @@ var fields = map[string]fieldSpec{
 	"oaxaca":    {"Oaxaca_HD", "cvimg", "jpg", 4096, 2048},
 	"cabo":      {"Cabo_HD", "cvimg", "jpg", 4096, 2048},
 	"primavera": {"Primavera_HD", "cvimg", "jpg", 4096, 2048},
-	"valley":    {"CentralValley", "img000", "jpg", 1024, 1024},
-	"mountain":  {"HiddenMountain", "img000", "jpg", 1024, 1024},
-	"sedona":    {"Sedona", "img000", "jpg", 1024, 1024},
 }
 
 type panorama struct {
@@ -128,7 +125,7 @@ func (p panorama) draw(h *engine.Host) error {
 		e.Transform.SetPosition(matrix.Vec3{0, 1.65, 0})
 		data := shader_data_registry.Create("unlit").(*shader_data_registry.ShaderDataUnlit)
 		data.UVs = matrix.Vec4{0, 0, 1, 1}
-		h.Drawings.AddDrawing(rendering.Drawing{Mesh: mesh, Transform: &e.Transform, ShaderData: data, ViewCuller: &h.Cameras.Primary, Material: mat.CreateInstance([]*rendering.Texture{tex})})
+		addDrawing(h, rendering.Drawing{Mesh: mesh, Transform: &e.Transform, ShaderData: data, ViewCuller: &h.Cameras.Primary, Material: mat.CreateInstance([]*rendering.Texture{tex})})
 	}
 	return nil
 }

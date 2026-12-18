@@ -60,7 +60,7 @@ func inspectionView(s sim.State, tail bool, aspect float64) (eye, target, up mat
 }
 
 func (g *game) previewRadio() bool {
-	return g.rear && g.radio != nil && g.signal && g.gate.Paused && !g.flight.Now.Crashed && !g.menu.open
+	return g.rear && g.manualRadio() && g.signal && g.gate.Paused && !g.flight.Now.Crashed && !g.menu.open
 }
 
 // Show settled servo positions without stepping physics or driving the motor.
@@ -71,4 +71,24 @@ func (g *game) previewSurfaces() sim.Controls {
 		Pitch: min(1., max(-1., g.sticks.Pitch+g.flight.Level.Command.Pitch)) * m.Tail.Limit,
 		Yaw:   g.sticks.Yaw * m.Fin.Limit,
 	}
+}
+
+// flightReport summarizes the simulation for -stats, so a stalled flight can
+// be told apart from a stalled renderer.
+func (g *game) flightReport() string {
+	if g.start != nil || g.splash != nil {
+		return "Flight: menu"
+	}
+	s := g.flight.Now
+	mode := "keyboard"
+	switch {
+	case g.circuit:
+		mode = "circuit"
+	case g.demo:
+		mode = "demo"
+	case g.radio != nil:
+		mode = "usb"
+	}
+	return fmt.Sprintf("Flight: %s sim %.1fs | pos %.1f %.1f alt %.2f m | %.1f m/s | paused %t focused %t crashed %t lag %t | %s",
+		mode, s.Seconds(), s.Position.X, s.Position.Y, -s.Position.Z, s.Velocity.Length(), g.gate.Paused, g.host.Window.IsFocused(), s.Crashed, g.flight.Lag, g.lastStatus)
 }

@@ -30,7 +30,7 @@ def check(target, executable, resources, extras):
     required.extend(resources + path for path in (
         "game_content/basic.material", "credits.txt", "LICENSE", "AUTHORS.md",
         "licenses/third-party/NotoEmoji-OFL.txt", "gofly-aa.spv", "gofly-clouds.spv",
-        "gofly-aa-clouds.spv", "gofly-ground.spv"))
+        "gofly-aa-clouds.spv", "gofly-ground.spv", "gofly-lake.spv"))
     missing = {"GoFly/" + path for path in required} - files.keys()
     assert not missing, missing
     if not executable.endswith(".exe"):

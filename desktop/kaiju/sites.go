@@ -8,13 +8,12 @@ import (
 	"kaijuengine.com/matrix"
 	"kaijuengine.com/registry/shader_data_registry"
 	"kaijuengine.com/rendering"
+	"math"
 	"os"
 )
 
 func (g *game) mast() matrix.Vec3 {
 	switch g.field.name {
-	case field.Alpine:
-		return matrix.Vec3{2, 3, -15}
 	case field.Lake:
 		return matrix.Vec3{3, 3.25, 11}
 	}
@@ -43,10 +42,6 @@ func siteLand(id string) skin {
 			steep := 1 - float64(v.Normal[1])
 			rock := smooth((steep-.06)*5 + .32*p)
 			snow := smooth((h-100+27*p)/80) * (1 - rock)
-			if id == field.Alpine {
-				rock = smooth((steep-.018)*3.5 + .33*p)
-				snow = smooth((h-43+31*p)/48) * (1 - .83*rock)
-			}
 			if id == field.Winter {
 				snow = 1 - .9*rock
 			}
@@ -132,31 +127,39 @@ func winterStrip() skin {
 func (g *game) drawSite(base *rendering.Material) {
 	id, h := g.field.name, g.host
 	land := siteLand(id)
-	g.drawStaticField(id+"-land", land, surfaceMaterial(h, false, base, id, siteMaps()))
+	solid, packed := g.groundMaterial(base)
+	if packed {
+		switch id {
+		case field.Winter:
+			tagSurface(land, winterSurface)
+		case field.Lake:
+			tagSurface(land, shoreSurface)
+		}
+	}
+	g.drawStaticField(id+"-land", land, surfaceMaterial(h, packed, solid, id, siteMaps()))
 	var details skin
 	switch id {
 	case field.Winter:
 		details = winterStrip()
+		if packed {
+			tagSurface(details, packedSnow)
+		}
 	case field.Lake:
 		details = lakeDock()
-		g.drawWater(base)
-	case field.Alpine:
-		b := pitBuilder{skin: &details}
-		for _, z := range []float32{-38, 38} {
-			for _, x := range []float32{-28, -12} {
-				for _, side := range []float32{-1, 1} {
-					b.box(x+side*.5, .009, z, .85, .02, .18, matrix.ColorWhite())
-				}
-				b.box(x, .009, z, .18, .02, 1.7, matrix.ColorWhite())
-			}
+		g.drawStaticField("shoreline", lakeMargin(), solid)
+		if packed {
+			tagSurface(details, dockTimber)
 		}
+		g.drawWater(base)
 	}
-	g.drawStaticField(id+"-details", details, base)
+	details.appendSkin(siteAmenities(id), matrix.Vec3{})
+	g.drawStaticField(id+"-details", details, solid)
 	var forest skin
 	var batch pineBatches
 	for i, p := range field.Trees(id) {
 		addPine(&forest, &batch, p, i)
 	}
+	undergrowth(&batch, field.Trees(id), id)
 	if err := drawPineCards(h, &batch, base, id == field.Winter); err != nil {
 		fmt.Fprintln(os.Stderr, "Falling back to solid trees:", err)
 		for i, p := range field.Trees(id) {
@@ -171,13 +174,29 @@ type lakeSurface struct {
 	wake  floatWake
 }
 
+// Approximate the reflected skyline seen from the pilot stand. Sample
+// the actual terrain once per bearing, not once per pixel or frame.
+func lakeHorizon() [512]float32 {
+	var skyline [512]float32
+	for i := range skyline {
+		a := math.Pi * (float64(i)/float64(len(skyline)-1) - .5)
+		z, x := math.Sincos(a)
+		for r := 200.; r <= field.Half; r += 5 {
+			skyline[i] = max(skyline[i], float32(field.SiteSample(field.Lake, x*r, z*r)/r))
+		}
+	}
+	return skyline
+}
+
 func lakeMesh() skin {
+	skyline := lakeHorizon()
 	const columns, rows = 240, 360
 	var s skin
 	for j := 0; j <= rows; j++ {
 		for i := 0; i <= columns; i++ {
 			x, z := float32(i)*1.25, float32(j)*1.5-270
-			s.verts = append(s.verts, rendering.Vertex{Position: matrix.Vec3{x, 0, z}, Normal: matrix.Vec3Up(), Color: matrix.ColorWhite()})
+			k := int(math.Round((.5 + math.Atan2(float64(z), float64(x))/math.Pi) * float64(len(skyline)-1)))
+			s.verts = append(s.verts, rendering.Vertex{Position: matrix.Vec3{x, 0, z}, UV0: matrix.Vec2{skyline[k], float32(field.SiteSample(field.Lake, float64(x), float64(z)))}, Normal: matrix.Vec3Up(), Color: matrix.ColorWhite()})
 			if i < columns && j < rows {
 				k := uint32(j*(columns+1) + i)
 				s.indices = append(s.indices, k, k+columns+1, k+1, k+columns+2, k+1, k+columns+1)
@@ -202,7 +221,7 @@ func (g *game) drawWater(base *rendering.Material) {
 		d.DeepColor = matrix.NewColor(.055, .24, .34, 1)
 		d.WaveParams = matrix.Vec4{.016, 1.2, 1.14, .25}
 		g.water.ocean = d
-		h.Drawings.AddDrawing(rendering.Drawing{Mesh: mesh, Transform: &e.Transform, ShaderData: d, ViewCuller: &h.Cameras.Primary, Material: mat})
+		addDrawing(h, rendering.Drawing{Mesh: mesh, Transform: &e.Transform, ShaderData: d, ViewCuller: &h.Cameras.Primary, Material: mat})
 	}
 	if err := g.water.wake.init(h); err != nil {
 		fmt.Fprintln(os.Stderr, "Lake wake unavailable:", err)
@@ -219,7 +238,17 @@ func lakeDock() skin {
 	for _, z := range []float32{9.94, 12.06} {
 		b.box(7, .14, z, 10, .14, .11, matrix.NewColor(.23, .115, .046, 1))
 		for i := range 5 {
-			b.box(3+2.2*float32(i), -.72, z, .146, 2.72, .146, matrix.NewColor(.19, .11, .062, 1))
+			x := 3 + 2.2*float32(i)
+			b.box(x, -.72, z, .146, 2.72, .146, matrix.NewColor(.19, .11, .062, 1))
+			b.box(x, .63, z, .16, .033, .16, matrix.NewColor(.082, .09, .1, 1))
+			b.box(x, .415, z, .15, .03, .15, matrix.NewColor(.055, .052, .037, 1))
+			if i < 4 {
+				rope := matrix.NewColor(.37, .274, .145, 1)
+				point := func(u float32) matrix.Vec3 { return matrix.Vec3{x + 2.2*u, .51 - .45*u*(1-u), z} }
+				for j := range 10 {
+					b.brace(point(float32(j)/10), point(float32(j+1)/10), .021, .021, rope)
+				}
+			}
 		}
 	}
 	for _, x := range []float32{14, 30} {

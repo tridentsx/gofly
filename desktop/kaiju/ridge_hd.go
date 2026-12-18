@@ -20,7 +20,17 @@ import (
 
 var sunTimes = []string{"noon", "morning", "evening"}
 
-func isRidge(id string) bool { return id == "ridge" || id == "ridge-hd" }
+func isRidge(id string) bool { return id == "ridge-hd" }
+
+// valleyHaze is aerial perspective: a low layer of blue-grey air that fades
+// the distant ridges. Kaiju's fog volumes thin quadratically from the
+// centre, so a huge sphere centred 2 km underground acts as a layer about
+// 300 m deep. Sight lines across the valley cross up to a kilometre of it,
+// while the sky overhead crosses almost none and stays clear.
+func valleyHaze() lighting.FogVolume {
+	return lighting.FogVolume{Center: matrix.Vec3{0, -2000, 0}, Radius: 2300,
+		Color: matrix.Vec3{.95, 1.25, 1.8}, Density: .0011}
+}
 
 func hdLighting(sun, environment string, mist, photo bool) (lighting.Profile, error) {
 	p := lighting.Default().Default
@@ -50,16 +60,14 @@ func hdLighting(sun, environment string, mist, photo bool) (lighting.Profile, er
 		p.Post.AutoExposure = false
 		p.Post.Bloom = .045
 		p.Post.Threshold = 1.5
-		p.Post.Saturation = .89
+		p.Post.Saturation = .93
 		p.Post.Exposure = .61
-		p.Post.Contrast = 1.01
-		// Cool aerial perspective behind the circuit without filling the
-		// horizon with the full 4096 m sky integration of height fog.
-		p.Atmosphere.Volumes[0] = lighting.FogVolume{
-			Center: matrix.Vec3{0, 40, 0}, Radius: 950,
-			Color: matrix.Vec3{.31, .44, .63}, Density: .00065,
-		}
+		p.Post.Contrast = 1.07
 	}
+	// The haze colour is radiance, so match it to the exposure in use.
+	haze := valleyHaze()
+	haze.Color = haze.Color.Scale(.61 / p.Post.Exposure)
+	p.Atmosphere.Volumes[0] = haze
 	p.Reflections.Map = environment
 	p.Reflections.Intensity = .48
 	// The pilot looks east (+X) across the strip. Keep the incoming beam
@@ -117,9 +125,6 @@ func (g *game) prepareHD() (*rendering.Material, error) {
 	if err != nil {
 		return nil, err
 	}
-	if g.field.name == field.Alpine {
-		p.Atmosphere.Volumes[1] = lighting.FogVolume{Center: matrix.Vec3{380, -90, 0}, Radius: 580, Color: matrix.Vec3{.28, .41, .62}, Density: .00085}
-	}
 	if err = view.SetLighting(p); err != nil {
 		return nil, err
 	}
@@ -141,7 +146,7 @@ func drawPBR(h *engine.Host, e *engine.Entity, mesh *rendering.Mesh, mat *render
 	data := shader_data_registry.Create("pbr").(*shader_data_registry.ShaderDataPBR)
 	data.VertColors = tint
 	data.MeRoEmAo = matrix.Vec4{0, rough, 0, 1}
-	h.Drawings.AddDrawing(rendering.Drawing{Mesh: mesh, Transform: &e.Transform, ShaderData: data, ViewCuller: &h.Cameras.Primary, Material: mat})
+	addDrawing(h, rendering.Drawing{Mesh: mesh, Transform: &e.Transform, ShaderData: data, ViewCuller: &h.Cameras.Primary, Material: mat})
 }
 
 // Consume the generated maps once. Ambient occlusion, metallic and
@@ -194,23 +199,40 @@ func (g *game) drawStaticField(key string, s skin, mat *rendering.Material) {
 	data := shader_data_registry.Create("pbr").(*shader_data_registry.ShaderDataPBR)
 	data.VertColors = matrix.ColorWhite()
 	data.MeRoEmAo = matrix.Vec4{0, 1, 0, 1}
-	h.Drawings.AddDrawing(rendering.Drawing{Mesh: mesh, Static: batch, ShaderData: data, ViewCuller: &h.Cameras.Primary, Material: mat})
+	addDrawing(h, rendering.Drawing{Mesh: mesh, Static: batch, ShaderData: data, ViewCuller: &h.Cameras.Primary, Material: mat})
+}
+
+// These IDs match fieldSurface in landscape.glsl. Tag only meshes rendered
+// by the custom opaque pipeline. The stock materials retain ordinary alpha.
+const (
+	ridgeSurface = 2 + iota
+	winterSurface
+	shoreSurface
+	_ // 5 was Summit Pass; the IDs below are fixed in landscape.glsl
+	packedSnow
+	dockTimber
+)
+
+func tagSurface(s skin, id float32) {
+	for i := range s.verts {
+		s.verts[i].Color[3] = id
+	}
+}
+
+func (g *game) groundMaterial(base *rendering.Material) (*rendering.Material, bool) {
+	solid, err := g.host.MaterialCache().Material("pbr_opaque.material")
+	if err != nil || len(solid.Textures) != 4 {
+		fmt.Fprintln(os.Stderr, "Opaque field material unavailable, using legacy PBR", err)
+		return base, false
+	}
+	return solid.CreateInstance(solid.Textures), g.packedGround
 }
 
 func (g *game) drawRidgeHD(base *rendering.Material) {
 	h := g.host
-	// Keep the aircraft's legacy alpha path separate. Solid field surfaces
-	// can write depth early without blending or changing masked pine cutouts.
-	packed := false
-	if solid, err := h.MaterialCache().Material("pbr_opaque.material"); err == nil && len(solid.Textures) == 4 {
-		base = solid.CreateInstance(solid.Textures)
-		packed = g.packedGround
-		fmt.Println("Pine Ridge HD field material: pbr_opaque | packed roughness", packed)
-	} else {
-		fmt.Fprintln(os.Stderr, "Opaque field material unavailable, using legacy PBR", err)
-	}
+	base, packed := g.groundMaterial(base)
 	var finish clubFinish
-	land, props := ridgeParts(true, &finish)
+	land, props := ridgeParts(&finish)
 	if g.photoLighting {
 		for i := range land.verts {
 			v := &land.verts[i]
@@ -237,12 +259,16 @@ func (g *game) drawRidgeHD(base *rendering.Material) {
 	taxiway(&taxi, matrix.ColorWhite())
 	add("hd-taxiway", taxi, surfaceMaterial(h, packed, base, "taxiway", taxiMaps(roadTile)), matrix.Vec3{})
 	add("hd-shoulders", shoulders(), grass, matrix.Vec3{})
+	if packed {
+		tagSurface(land, ridgeSurface)
+	}
 	g.drawStaticField("hd-land", land, grass)
 	var foliage pineBatches
 	forest := skin{}
 	for i, p := range field.Pines {
 		addPine(&forest, &foliage, p, i)
 	}
+	undergrowth(&foliage, field.Pines, "ridge-hd")
 	if err := drawPineCards(h, &foliage, base, false); err != nil {
 		fmt.Fprintln(os.Stderr, "Using solid pine crowns:", err)
 		forest = skin{}
@@ -342,7 +368,7 @@ func drawPineCards(h *engine.Host, foliage *pineBatches, bark *rendering.Materia
 		}
 	}
 	for _, d := range draws {
-		h.Drawings.AddDrawing(d)
+		addDrawing(h, d)
 	}
 	return nil
 }

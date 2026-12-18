@@ -19,7 +19,12 @@ for arg in "$@"; do
     esac
 done
 if [ -n "$clouds" ]; then mode=${mode:+aa-}clouds; fi
-if [ -n "$mode" ]; then ./desktop/build-aa.sh "$mode"; fi
+if [ -n "$mode" ]; then
+    ./desktop/build-aa.sh "$mode"
+elif [ desktop/kaiju/field_noise.glsl -nt bin/gofly-ground.spv ] || \
+     [ desktop/kaiju/landscape.glsl -nt bin/gofly-ground.spv ] || [ desktop/kaiju/lake.glsl -nt bin/gofly-lake.spv ]; then
+    ./desktop/build-aa.sh aa
+fi
 platform=linux
 case "${1:-}" in
     -windows) platform=windows; shift ;;
@@ -30,10 +35,6 @@ case "${1:-}" in
        fi ;;
 esac
 if [ "$platform" = linux ]; then export GOFLY_RC_ASSETS=$(realpath "$GOFLY_RC_ASSETS"); fi
-if [ "$platform" = linux ] && [ "${1:-}" = "-usb" ]; then
-    device=${2:?pass an SDL device index}
-    (cd desktop && CGO_ENABLED=1 go build -o "$root/bin/gofly-reader" .)
-fi
 cd desktop/kaiju
 if [ "$platform" = windows ]; then
     GOTOOLCHAIN=${KAIJU_GO:-go1.27.4} GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-H=windowsgui" -o "$root/bin/gofly-kaiju.exe" .
@@ -46,8 +47,5 @@ if [ "$platform" = windows ]; then
     exec "$root/bin/gofly-kaiju.exe" -content "$content" "$@"
 fi
 GOTOOLCHAIN=${KAIJU_GO:-go1.27.4} CGO_ENABLED=0 go build -o "$root/bin/gofly-kaiju" .
-case "${1:-}" in
-    -build) exit 0 ;;
-    -usb) shift 2; "$root/bin/gofly-reader" -usb "$device" -stream | "$root/bin/gofly-kaiju" -radio "$@" ;;
-    *) exec "$root/bin/gofly-kaiju" "$@" ;;
-esac
+if [ "${1:-}" = "-build" ]; then exit 0; fi
+exec "$root/bin/gofly-kaiju" "$@"

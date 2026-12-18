@@ -63,7 +63,7 @@ func drawRunway(h *engine.Host, material *rendering.Material) error {
 	entity.Transform.SetPosition(matrix.Vec3{22, 0, 0})
 	data := shader_data_registry.Create("basic").(*shader_data_registry.ShaderDataStandard)
 	data.Color = matrix.ColorWhite()
-	h.Drawings.AddDrawing(rendering.Drawing{Mesh: h.MeshCache().Mesh("runway", verts, indices), Transform: &entity.Transform, ShaderData: data, ViewCuller: &h.Cameras.Primary, Material: material.CreateInstance([]*rendering.Texture{tex})})
+	addDrawing(h, rendering.Drawing{Mesh: h.MeshCache().Mesh("runway", verts, indices), Transform: &entity.Transform, ShaderData: data, ViewCuller: &h.Cameras.Primary, Material: material.CreateInstance([]*rendering.Texture{tex})})
 	return nil
 }
 func runwayGeometry() ([]rendering.Vertex, []uint32) {

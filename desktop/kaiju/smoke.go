@@ -74,7 +74,7 @@ func (e *effects) init(h *engine.Host) error {
 		if i >= trailCount+dustCount {
 			t = tex[1]
 		}
-		h.Drawings.AddDrawing(rendering.Drawing{Mesh: quad, Transform: &entity.Transform, ShaderData: data, ViewCuller: &h.Cameras.Primary, Material: mat.CreateInstance([]*rendering.Texture{t})})
+		addDrawing(h, rendering.Drawing{Mesh: quad, Transform: &entity.Transform, ShaderData: data, ViewCuller: &h.Cameras.Primary, Material: mat.CreateInstance([]*rendering.Texture{t})})
 		data.Deactivate()
 		e.sprites[i] = sprite{entity, data}
 	}

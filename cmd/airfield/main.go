@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"example.com/rcsim/internal/photo"
@@ -29,7 +30,7 @@ func run(args []string) error {
 		fs := flag.NewFlagSet("import", flag.ContinueOnError)
 		fs.StringVar(&f.Name, "name", "", "display name")
 		fs.StringVar(&f.Author, "author", "", "photographer credit")
-		fs.StringVar(&f.License, "license", "private", "private or public license identifier")
+		fs.StringVar(&f.License, "license", "private", "private, or CC-BY-4.0 or CC0-1.0 for a contributed field")
 		fs.Float64Var(&f.Center, "center", 50, "runway midpoint as percent from left")
 		fs.Float64Var(&f.Tilt, "horizon", 0, "horizon below image midpoint in degrees")
 		fs.Float64Var(&f.Height, "height", 1.65, "camera height in metres")
@@ -66,8 +67,8 @@ func run(args []string) error {
 			if err != nil {
 				return err
 			}
-			if strings.EqualFold(strings.TrimSpace(f.License), "private") {
-				return fmt.Errorf("%s: check public redistribution and specify a public license", dir)
+			if err := contributedLicense(f.License); err != nil {
+				return fmt.Errorf("%s: %w", dir, err)
 			}
 			if err := photo.Check(dir, false); err != nil {
 				return fmt.Errorf("%s: %w", dir, err)
@@ -77,4 +78,20 @@ func run(args []string) error {
 		return nil
 	}
 	return usage
+}
+
+// Contributed photographs must allow commercial use and changes such as the
+// generated preview, so only CC BY 4.0 and CC0 1.0 are accepted. See
+// airfields/README.md and CLA.md.
+var contributedLicenses = []string{"CC-BY-4.0", "CC0-1.0"}
+
+func contributedLicense(license string) error {
+	license = strings.TrimSpace(license)
+	if slices.Contains(contributedLicenses, license) {
+		return nil
+	}
+	if strings.EqualFold(license, "private") {
+		return fmt.Errorf("check public redistribution and specify %s", strings.Join(contributedLicenses, " or "))
+	}
+	return fmt.Errorf("license %q is not accepted for contributed fields, use %s", license, strings.Join(contributedLicenses, " or "))
 }

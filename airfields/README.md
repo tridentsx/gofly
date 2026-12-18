@@ -92,13 +92,16 @@ view only. They do not resize the simulated strip or correct camera roll.
 1. Fork [GoFly](https://github.com/tridentsx/gofly), then clone your fork.
    Work from the repository root. For photo preparation only, Go 1.23.6+
    suffices. For the simulator, follow the [build guide](../README.md#build-and-release).
-2. Use an image you have permission to redistribute. Check faces, car plates,
-   private property, club permission and whether the view reveals a sensitive
+2. Use a photograph you took yourself, or include the photographer's
+   written permission in the pull request. Check faces, car plates, private
+   property, club permission and whether the view reveals a sensitive
    location. Removing metadata cannot hide visible details. The import
-   default is `private`. Choose an appropriate public licence only if you
-   have the rights to grant it. Examples include
-   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and
-   [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+   default is `private`. Contributed fields must use
+   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`) or
+   [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`).
+   `airfield check` and CI reject any other licence. Noncommercial and
+   no-derivatives licences are not accepted, because GoFly creates a resized
+   preview, strips metadata and may be offered commercially.
 3. Copy your tested folder into `airfields/`, update `author` and `license`
    in `field.json`, and refresh it. Alternatively, use this example for
    a new import on Linux or WSL. Substitute your own details and path.
@@ -122,7 +125,9 @@ git commit -m "Add Oak Meadow photographic airfield"
 git push -u origin field/oak-meadow
 ```
 
-5. Open a pull request to `tridentsx/gofly:main`. Include photographer
+5. Open a pull request to `tridentsx/gofly:main`. On your first pull
+   request, sign the [contributor licence agreement](../CLA.md) by replying
+   to the CLA Assistant comment. It covers photographs as well as code. Include photographer
    credit, permission and licence, camera and export resolution, approximate
    strip dimensions, pilot offset, test platform and a screenshot showing
    alignment. Mention any mismatches. CI checks file structure, JPEG metadata,

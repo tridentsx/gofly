@@ -293,6 +293,13 @@ endpoint coefficient.
 
 [Trainer physics](docs/physics/trainer.md) · [Synthetic fixture](internal/aircraft/trainer.json)
 
+## Contributing
+
+Pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Contributors
+sign the [contributor licence agreement](CLA.md) once, by replying to a bot
+comment on their first pull request. To add a photographed flying field, use
+the [airfield contribution guide](airfields/README.md).
+
 ## Licence
 
 GoFly is source-available under the

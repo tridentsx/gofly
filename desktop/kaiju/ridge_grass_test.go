@@ -26,7 +26,7 @@ func TestTurfPattern(t *testing.T) {
 	}
 }
 func TestHDGroundCoverage(t *testing.T) {
-	land, _ := ridgeGeometry(true)
+	land, _ := ridgeGeometry()
 	var area float64
 	for i := 0; i < len(land.indices); i += 3 {
 		a, b, c := land.verts[land.indices[i]].Position, land.verts[land.indices[i+1]].Position, land.verts[land.indices[i+2]].Position
@@ -59,7 +59,7 @@ func TestHDGroundCoverage(t *testing.T) {
 // Compare the original row order with the new order using the terrain's
 // northward cross section. Count nearer surfaces passing a depth test.
 func TestPilotFirstRidges(t *testing.T) {
-	land, _ := ridgeGeometry(true)
+	land, _ := ridgeGeometry()
 	const n = field.Size
 	var original []uint32
 	for j := 0; j < n-1; j++ {
@@ -95,7 +95,7 @@ func TestPilotFirstRidges(t *testing.T) {
 
 // Reconstruct the two original grids independently of the range layout.
 func TestRidgeRangeLayout(t *testing.T) {
-	land, _ := ridgeGeometry(true)
+	land, _ := ridgeGeometry()
 	const n = field.Size
 	expected := make(map[[6]uint32]bool)
 	cell := func(k, w uint32) { expected[[6]uint32{k, k + w, k + 1, k + w + 1, k + 1, k + w}] = true }
@@ -160,8 +160,8 @@ func TestThatch(t *testing.T) {
 }
 
 func TestRidgeStone(t *testing.T) {
-	for _, hd := range []bool{false, true} {
-		land, _ := ridgeGeometry(hd)
+	for _, hd := range []bool{true} {
+		land, _ := ridgeGeometry()
 		peaks := 0
 		for _, v := range land.verts[:field.Size*field.Size] {
 			x, h, z := float64(v.Position[0]), float64(v.Position[1])+.025, float64(v.Position[2])

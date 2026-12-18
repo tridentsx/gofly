@@ -129,7 +129,7 @@ func TestHDSunSelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m.row = 3
+	m.row = sunRow
 	m.change(-1)
 	if err = m.prepare(&g); err != nil || g.sunTime != "evening" || g.field.name != "ridge-hd" {
 		t.Fatal(err, g.sunTime, g.field.name)
@@ -137,7 +137,7 @@ func TestHDSunSelection(t *testing.T) {
 }
 
 func TestSolidHDField(t *testing.T) {
-	land, props := ridgeGeometry(true)
+	land, props := ridgeGeometry()
 	var forest skin
 
 	for i, p := range field.Pines {
@@ -154,7 +154,7 @@ func TestSolidHDField(t *testing.T) {
 }
 
 func TestStaticRidgeMeshes(t *testing.T) {
-	land, _ := ridgeGeometry(true)
+	land, _ := ridgeGeometry()
 	var forest skin
 
 	for i, p := range field.Pines {

@@ -5,11 +5,10 @@ import "math"
 const (
 	Winter  = "winter"
 	Lake    = "lake"
-	Alpine  = "alpine"
 	Spacing = 5
 )
 
-func IsSite(id string) bool { return id == Winter || id == Lake || id == Alpine }
+func IsSite(id string) bool { return id == Winter || id == Lake }
 
 func ramp(x float64) float64 { x = min(1, max(0, x)); return x * x * (3 - 2*x) }
 
@@ -17,24 +16,16 @@ func ramp(x float64) float64 { x = min(1, max(0, x)); return x * x * (3 - 2*x) }
 // The lake bed is below the zero-height water plane.
 func SiteSample(id string, x, z float64) float64 {
 	r := math.Hypot(x, z)
-	crags := .5 + .22*math.Sin(x*.021+math.Cos(z*.028)) + .18*math.Cos(z*.033+x*.012) + .1*math.Sin(x*.08-z*.06)
 	switch id {
 	case Winter:
-		return ramp((r-135)/370)*(30+175*crags) + ramp((r-490)/350)*125
+		crest := ridges(x, z, 440, 7)
+		big := massif(x, z, 7)
+		return ramp((r-135)/370)*(16+(75+90*big)*crest) + ramp((r-490)/350)*(35+135*big*crest)
 	case Lake:
 		shore := min(x-5-3*math.Sin(z*.034)*ramp((math.Abs(z)-80)/90), 235-math.Hypot(x-40, z)+19*math.Sin(z*.04))
-		return max(-3, min(.52, -.11*shore)) + ramp((-shore-10)/300)*(12+102*crags) + ramp((r-470)/430)*100
-	case Alpine:
-		// A flat grassy shelf gives way to the east-facing escarpment.
-		drop := ramp((x - 5) / 235)
-		// Long overlapping ridgelines, broken by smaller rock spurs.
-		// Keep the opposite wall low enough to expose sky above the pass.
-		u := .83*z + .56*x
-		v := .83*x - .56*z
-		ridge := 1 - math.Abs(math.Sin(.008*u+.6*math.Sin(v*.009)))
-		spur := 1 - math.Abs(math.Sin(.022*u+.76*math.Cos(v*.031)))
-		summit := 90 + 155*ridge + 41*spur + 32*crags
-		return -drop*(178+12*crags) + ramp((-x-65)/380)*(76+60*crags) + ramp((r-330)/535)*summit
+		crest := ridges(x, z, 420, 19)
+		big := massif(x, z, 19)
+		return max(-3, min(.52, -.11*shore)) + ramp((-shore-10)/300)*(6+(42+60*big)*crest) + ramp((r-470)/430)*(30+125*big*crest)
 	}
 	return 0
 }
@@ -50,7 +41,7 @@ func SiteHeight(id string, x, z float64) float64 {
 	return (a+b-1)*SiteSample(id, i+Spacing, j+Spacing) + (1-b)*r + (1-a)*d
 }
 
-var stands = map[string][]Pine{Winter: siteTrees(Winter), Lake: siteTrees(Lake), Alpine: siteTrees(Alpine)}
+var stands = map[string][]Pine{Winter: siteTrees(Winter), Lake: siteTrees(Lake)}
 
 func Trees(id string) []Pine { return stands[id] }
 func siteTrees(id string) []Pine {
@@ -64,11 +55,9 @@ func siteTrees(id string) []Pine {
 			if x > 0 && SiteHeight(id, x, z) < 1 {
 				continue
 			}
-		case Alpine:
-			x, z = x*1.27, z*1.26
 		}
 		h := SiteHeight(id, x, z)
-		if h > 155 {
+		if h > 155 || keepClear(id, x, z) {
 			continue
 		}
 		trees = append(trees, Pine{x, z, h, p.H})
@@ -81,6 +70,9 @@ func SiteObstacle(id string, x, z, alt float64) bool {
 		return true
 	}
 	if id == Lake && x >= 2 && x <= 12 && math.Abs(z-11) < 1.2 && alt < .65 {
+		return true
+	}
+	if amenityObstacle(id, x, z, alt) {
 		return true
 	}
 	if math.Hypot(x, z) < 145 {

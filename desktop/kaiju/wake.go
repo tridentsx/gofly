@@ -151,7 +151,7 @@ func (w *floatWake) init(h *engine.Host) error {
 	w.data.UVs = matrix.Vec4{0, 0, 1, 1}
 	w.data.Color = matrix.ColorWhite()
 	w.data.Deactivate()
-	h.Drawings.AddDrawing(rendering.Drawing{Mesh: mesh, Transform: &engine.NewEntity(h.WorkGroup()).Transform, ShaderData: w.data, Material: mat.CreateInstance([]*rendering.Texture{tex})})
+	addDrawing(h, rendering.Drawing{Mesh: mesh, Transform: &engine.NewEntity(h.WorkGroup()).Transform, ShaderData: w.data, Material: mat.CreateInstance([]*rendering.Texture{tex})})
 	return nil
 }
 

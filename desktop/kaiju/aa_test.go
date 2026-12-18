@@ -100,3 +100,21 @@ func TestPackedGround(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestLakeStage(t *testing.T) {
+	code, err := os.ReadFile("../../bin/gofly-lake.spv")
+	if os.IsNotExist(err) {
+		t.Skip("run desktop/build-aa.sh first")
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := assets.NewFileDatabase("../../bin/kaiju/game_content")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := installFragment(db, "ocean.shader", code); err != nil {
+		t.Fatal(err)
+	}
+}

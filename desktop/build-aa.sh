@@ -50,6 +50,12 @@ mv "$tmp/scene.spv" "bin/gofly-$mode.spv"
 # Solid field materials store roughness in the unused diffuse alpha channel.
 awk '
 NR==1 {print; print "#extension GL_GOOGLE_include_directive : require"; next}
+/^void main\(\)/ {print "#include \"landscape.glsl\""}
+/vec3 N = pbrNormal/ {
+ print
+ print "fieldSurface(albedo,N,roughness,fragPos,geometricNormal,fragColor.a,max(length(dpdx),length(dpdy)));"
+ surface++; next
+}
 /float alpha = clamp\(baseSample.a \* fragColor.a,/ {
  print "float alpha = clamp(fragColor.a, 0.0, 1.0);"
  opaque++; next
@@ -59,7 +65,21 @@ NR==1 {print; print "#extension GL_GOOGLE_include_directive : require"; next}
  packed++; next
 }
 {print}
-END {if(packed!=1 || opaque!=1) exit 1}
+END {if(packed!=1 || opaque!=1 || surface!=1) exit 1}
 ' "$src/pbr.frag" > "$tmp/ground.frag"
-"$compiler" -V -DKAIJU_OPAQUE -I"$src" "$tmp/ground.frag" -o "$tmp/ground.spv"
+"$compiler" -V -DKAIJU_OPAQUE -I"$src" -Idesktop/kaiju "$tmp/ground.frag" -o "$tmp/ground.spv"
 mv "$tmp/ground.spv" bin/gofly-ground.spv
+
+# Preserve the upstream ocean descriptors and lighting pass.
+awk '
+NR==1 {print; print "#extension GL_GOOGLE_include_directive : require"; next}
+/^void main\(\)/ {print "#include \"lake.glsl\""}
+/color = applyOceanBrushOverlay/ {
+ print "color = lakeSurface(color,N,V,fresnel,crest);"
+ inserted++
+}
+{print}
+END {if(inserted!=1) exit 1}
+' "$src/ocean.frag" > "$tmp/lake.frag"
+"$compiler" -V -I"$src" -Idesktop/kaiju "$tmp/lake.frag" -o "$tmp/lake.spv"
+mv "$tmp/lake.spv" bin/gofly-lake.spv

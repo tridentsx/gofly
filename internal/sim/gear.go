@@ -116,9 +116,6 @@ func (g Gear) Contact(f Flight) Ground {
 	if g.Site == field.Lake {
 		return waterContact(f)
 	}
-	if g.Site == field.Alpine && field.SiteHeight(g.Site, f.Position.Y, -f.Position.X) != 0 {
-		return Ground{}
-	}
 	var out Ground
 	q := f.Attitude
 	inv := Quaternion{q.W, -q.X, -q.Y, -q.Z}

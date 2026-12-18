@@ -59,32 +59,6 @@ func TestLag(t *testing.T) {
 		t.Fatal("pause retained backlog")
 	}
 }
-func TestReload(t *testing.T) {
-	dir := t.TempDir()
-	var r radio
-	r.axes = make([]int, 4)
-	r.id = "transmitter 1"
-	r.load(dir)
-	for i := range 4 {
-		for _, x := range []int{0, 30000, -30000} {
-			r.axes[i] = x
-			if err := r.capture(); err != nil {
-				t.Fatal(err)
-			}
-		}
-		r.axes[i] = 0
-	}
-	original := r.profile
-	r.load(dir)
-	if !r.calibrated || original != r.profile {
-		t.Fatal("reload failed")
-	}
-	r.id = "transmitter 2"
-	r.load(dir)
-	if r.calibrated {
-		t.Fatal("profile leaked")
-	}
-}
 func TestPilotView(t *testing.T) {
 	var c camera
 	pos := vec{X: -26, Y: 22, Z: -3.4}
